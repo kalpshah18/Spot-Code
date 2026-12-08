@@ -25,6 +25,8 @@ export interface ConceptSkill {
 	evidence: number
 	/** Consecutive tasks on this concept that the AI did for the engineer. */
 	delegationStreak: number
+	/** Days since this concept was last probed; within the policy's cooldown it is not probed again. */
+	daysSinceProbe?: number
 }
 
 export interface TaskConcept {
@@ -108,6 +110,8 @@ export interface Policy {
 	hysteresisMargin: number
 	debriefValueThreshold: number
 	probeEvidenceThreshold: number
+	/** A concept probed less than this many days ago is not probed again. */
+	probeCooldownDays: number
 	probeLow: number
 	probeHigh: number
 	maxFocusConcepts: number

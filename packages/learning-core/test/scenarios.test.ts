@@ -88,6 +88,13 @@ describe("scenarios", () => {
 		expect(d.confidence).toBe("low")
 	})
 
+	it("thin evidence but probed within the cooldown: decides without asking again", () => {
+		const skills = { "sql-joins": { mastery: 0.3, evidence: 0.5, delegationStreak: 0, daysSinceProbe: 2 } }
+		expect(decide(baseInput({ skills })).modifiers).not.toContain("PROBE_FIRST")
+		const later = { "sql-joins": { ...skills["sql-joins"], daysSinceProbe: 8 } }
+		expect(decide(baseInput({ skills: later })).modifiers).toContain("PROBE_FIRST")
+	})
+
 	it("unknown skill that would not change the decision: no probe", () => {
 		// Critical deadline: DO whatever the skill, so asking would waste the engineer's time.
 		const d = decide(baseInput({ skills: {}, deadline: { hoursUntilDue: 4.5, estimatedWorkHours: 4 } }))

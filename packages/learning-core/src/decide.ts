@@ -27,6 +27,8 @@ export function validateInput(input: DecisionInput): void {
 	for (const [id, s] of Object.entries(input.skills)) {
 		unit(`skills[${id}].mastery`, s.mastery)
 		if (!(s.evidence >= 0) || !(s.delegationStreak >= 0)) throw new RangeError(`skills[${id}] counts must be >= 0`)
+		if (s.daysSinceProbe !== undefined && !(s.daysSinceProbe >= 0))
+			throw new RangeError(`skills[${id}].daysSinceProbe must be >= 0`)
 	}
 	if (!Number.isFinite(input.budget.remainingMinutes)) throw new RangeError("budget.remainingMinutes must be finite")
 	if (input.deadline) {
@@ -75,11 +77,15 @@ export function choose(input: DecisionInput, policy: Policy): Choice {
 	return { mode, modifiers, gate, policyHits, runnerUp: bestMode(ev.scores, mode), hysteresisApplied, evaluation: ev }
 }
 
-/** Concepts whose skill estimate is too thin to trust. */
+/** Concepts whose skill estimate is too thin to trust and that were not probed recently. */
 function uncertainConcepts(input: DecisionInput, policy: Policy): ConceptId[] {
 	return input.concepts
 		.map((c) => c.concept)
-		.filter((id) => (input.skills[id]?.evidence ?? 0) < policy.probeEvidenceThreshold)
+		.filter((id) => {
+			const s = input.skills[id]
+			if ((s?.evidence ?? 0) >= policy.probeEvidenceThreshold) return false
+			return !(s?.daysSinceProbe !== undefined && s.daysSinceProbe < policy.probeCooldownDays)
+		})
 }
 
 function withMastery(input: DecisionInput, ids: ConceptId[], mastery: number): DecisionInput {

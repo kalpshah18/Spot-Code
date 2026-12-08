@@ -36,6 +36,7 @@ export const DEFAULT_POLICY: Policy = {
 	hysteresisMargin: 0.05,
 	debriefValueThreshold: 0.25,
 	probeEvidenceThreshold: 2,
+	probeCooldownDays: 7,
 	probeLow: 0.15,
 	probeHigh: 0.85,
 	maxFocusConcepts: 2,
@@ -80,6 +81,7 @@ export function validatePolicy(p: Policy): void {
 		"hysteresisMargin",
 		"debriefValueThreshold",
 		"probeEvidenceThreshold",
+		"probeCooldownDays",
 		"maxFocusConcepts",
 	] as const) {
 		nonNeg(k, p[k])

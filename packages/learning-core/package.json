@@ -8,9 +8,11 @@
 	"scripts": {
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit",
-		"show": "tsx scripts/show.ts"
+		"show": "tsx scripts/show.ts",
+		"simulate": "tsx scripts/simulate.ts"
 	},
 	"devDependencies": {
+		"@types/node": "20.17.10",
 		"fast-check": "3.23.2",
 		"tsx": "4.19.2",
 		"typescript": "5.8.3",
