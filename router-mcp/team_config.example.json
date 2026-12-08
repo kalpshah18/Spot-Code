@@ -1,0 +1,12 @@
+{
+  "learning_budget_pct": 0.2,
+  "theta_low": 0.4,
+  "theta_high": 0.75,
+  "critical_paths": {
+    "high": ["payments/*", "auth/*", "migrations/*"],
+    "medium": ["api/public/*"]
+  },
+  "label_rules_high": ["incident", "security", "p0"],
+  "roo_modes": { "teach": "teach", "partial": "partial", "do": "code" },
+  "llm": { "enabled": true, "url": "http://localhost:11434", "model": "qwen2.5-coder:14b" }
+}
