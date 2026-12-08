@@ -1,18 +1,24 @@
 {
-  "providerProfiles": {
-    "currentApiConfigName": "qwen-local",
-    "apiConfigs": {
-      "qwen-local": {
-        "id": "qwenlocal01",
-        "apiProvider": "ollama",
-        "ollamaBaseUrl": "http://127.0.0.1:11434",
-        "ollamaModelId": "qwen3-coder:30b",
-        "ollamaNumCtx": 65536
-      }
+    "providerProfiles": {
+        "currentApiConfigName": "qwen-local",
+        "apiConfigs": {
+            "qwen-local": {
+                "id": "qwenlocal01",
+                "apiProvider": "ollama",
+                "ollamaBaseUrl": "http://127.0.0.1:11434",
+                "ollamaModelId": "qwen3-coder:30b",
+                "ollamaNumCtx": 65536
+            }
+        },
+        "modeApiConfigs": {
+            "architect": "qwenlocal01",
+            "code": "qwenlocal01",
+            "ask": "qwenlocal01",
+            "debug": "qwenlocal01",
+            "orchestrator": "qwenlocal01"
+        }
     },
-    "modeApiConfigs": {}
-  },
-  "globalSettings": {
-    "customInstructions": "You are a coding agent that also teaches. For every change you make: (1) before editing, say in 1-2 sentences what you are about to do and why; (2) after editing, explain the key concept or pattern behind it in plain language, naming trade-offs; (3) end each task with one short check question about what was just built, and wait for my answer before moving on if it matters to the next step. Keep explanations concise and tied to the actual code in this repo. If I say 'just do it', skip the teaching for that task."
-  }
+    "globalSettings": {
+        "customInstructions": "You are a coding agent that also teaches. For every change you make: (1) before editing, say in 1-2 sentences what you are about to do and why; (2) after editing, explain the key concept or pattern behind it in plain language, naming trade-offs; (3) end each task with one short check question about what was just built, and wait for my answer before moving on if it matters to the next step. Keep explanations concise and tied to the actual code in this repo. If I say 'just do it', skip the teaching for that task."
+    }
 }
