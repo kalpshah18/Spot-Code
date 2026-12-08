@@ -16,7 +16,8 @@ import { baseInput } from "./fixtures.js"
 
 const T0 = Date.UTC(2026, 0, 5)
 let n = 0
-const ev = (e: Omit<LedgerEvent, "id"> & Record<string, unknown>): LedgerEvent => ({ id: `e${++n}`, ...e }) as LedgerEvent
+const ev = (e: Omit<LedgerEvent, "id"> & Record<string, unknown>): LedgerEvent =>
+	({ id: `e${++n}`, ...e }) as LedgerEvent
 const probe = (concept: string, at: number, correct: boolean) => ev({ kind: "probe", concept, at, correct })
 
 describe("ledger", () => {
@@ -37,7 +38,8 @@ describe("ledger", () => {
 	it("scores the hint ladder: fewer rungs used = more mastery shown", () => {
 		const at = T0
 		const m = (rungs: number, solved = true) =>
-			snapshot(replay([ev({ kind: "hint", concept: "c", at, rungsUsed: rungs, maxRungs: 4, solved })]), "c", at)!.mastery
+			snapshot(replay([ev({ kind: "hint", concept: "c", at, rungsUsed: rungs, maxRungs: 4, solved })]), "c", at)!
+				.mastery
 		expect(m(0)).toBeGreaterThan(m(2))
 		expect(m(2)).toBeGreaterThan(m(4))
 		expect(m(4)).toBeGreaterThan(m(4, false))
@@ -93,23 +95,39 @@ describe("ledger", () => {
 
 	it("rejects malformed events", () => {
 		expect(() => replay([ev({ kind: "explain_back", concept: "c", at: T0, score: 1.5 })])).toThrow(RangeError)
-		expect(() => replay([ev({ kind: "hint", concept: "c", at: T0, rungsUsed: 5, maxRungs: 3, solved: true })])).toThrow(RangeError)
+		expect(() =>
+			replay([ev({ kind: "hint", concept: "c", at: T0, rungsUsed: 5, maxRungs: 3, solved: true })]),
+		).toThrow(RangeError)
 	})
 
 	it("gives the engine the mode last used on the task's main concept", () => {
-		const s = replay([ev({ kind: "delegated", concept: "main", at: T0 }), ev({ kind: "prediction", concept: "side", at: T0, correct: true, mode: "TEACH" })])
-		const inputs = engineInputs(s, [
-			{ concept: "side", weight: 0.3, teamRelevance: 1 },
-			{ concept: "main", weight: 0.7, teamRelevance: 1 },
-		], T0)
+		const s = replay([
+			ev({ kind: "delegated", concept: "main", at: T0 }),
+			ev({ kind: "prediction", concept: "side", at: T0, correct: true, mode: "TEACH" }),
+		])
+		const inputs = engineInputs(
+			s,
+			[
+				{ concept: "side", weight: 0.3, teamRelevance: 1 },
+				{ concept: "main", weight: 0.7, teamRelevance: 1 },
+			],
+			T0,
+		)
 		expect(inputs.previousMode).toBe("DO")
 	})
 
 	it("records when a concept was last probed and passes it to the engine", () => {
-		const s = replay([probe("c", T0, true), ev({ kind: "hint", concept: "c", at: T0 + DAY_MS, rungsUsed: 0, maxRungs: 3, solved: true })])
+		const s = replay([
+			probe("c", T0, true),
+			ev({ kind: "hint", concept: "c", at: T0 + DAY_MS, rungsUsed: 0, maxRungs: 3, solved: true }),
+		])
 		expect(snapshot(s, "c", T0 + 3 * DAY_MS)!.daysSinceProbe).toBeCloseTo(3, 6)
-		expect(engineInputs(s, [{ concept: "c", weight: 1, teamRelevance: 1 }], T0 + 3 * DAY_MS).skills.c!.daysSinceProbe).toBeCloseTo(3, 6)
-		expect(snapshot(replay([ev({ kind: "delegated", concept: "d", at: T0 })]), "d", T0)!.daysSinceProbe).toBeUndefined()
+		expect(
+			engineInputs(s, [{ concept: "c", weight: 1, teamRelevance: 1 }], T0 + 3 * DAY_MS).skills.c!.daysSinceProbe,
+		).toBeCloseTo(3, 6)
+		expect(
+			snapshot(replay([ev({ kind: "delegated", concept: "d", at: T0 })]), "d", T0)!.daysSinceProbe,
+		).toBeUndefined()
 	})
 
 	it("timeline records mastery after each event: the data behind a growth chart", () => {

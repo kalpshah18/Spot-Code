@@ -8,8 +8,10 @@ teach, guide or just do the work, from the deadline, the risk, the engineer's sk
 | Path | What it is |
 |---|---|
 | `roo-code/` | The VS Code extension: a fork of [Roo Code](https://github.com/RooCodeInc/Roo-Code) (Apache-2.0) v3.53.0, renamed to Spot Code. Imported as a squashed `git subtree` from upstream `b867ec9`. |
-| `packages/learning-core/` | The decision engine (TEACH / GUIDE / DO). Plain TypeScript, no VS Code dependency. See its README. |
-| `spot-code-settings.json` | Provider profile (Ollama, `qwen3-coder:30b`, 64K context) and teaching instructions, auto-imported on startup. |
+| `roo-code/packages/learning-core/` | The decision engine (TEACH / GUIDE / DO) and skill ledger. Plain TypeScript, no VS Code dependency. See its README. |
+| `roo-code/src/core/spot/` | Connects the engine to the agent: deadline question, probes, decision card, per-level tools and prompt, check questions, local data. |
+| `tools/spot-e2e/` | Live end-to-end scenarios (TEACH, hotfix with explain-back, just do it) driven in headless Chrome. |
+| `spot-code-settings.json` | Provider profile (Ollama, `qwen3-coder:30b`, 64K context), auto-approval, and agent instructions, auto-imported on startup. |
 | `Dockerfile`, `docker-compose.yml` | Browser VS Code (code-server) with Spot Code installed. |
 
 ## Build the extension

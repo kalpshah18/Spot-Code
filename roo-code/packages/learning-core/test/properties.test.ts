@@ -66,14 +66,22 @@ describe("properties", () => {
 			fc.property(inputArb, fc.double({ min: 0, max: 1, noNaN: true }), (i, delta) => {
 				const skills = Object.fromEntries(
 					i.concepts.map((c) => {
-						const s = i.skills[c.concept] ?? { mastery: DEFAULT_POLICY.priorMastery, evidence: 0, delegationStreak: 0 }
+						const s = i.skills[c.concept] ?? {
+							mastery: DEFAULT_POLICY.priorMastery,
+							evidence: 0,
+							delegationStreak: 0,
+						}
 						return [c.concept, { ...s, mastery: Math.min(1, s.mastery + delta) }]
 					}),
 				)
 				const base = Object.fromEntries(
 					i.concepts.map((c) => [
 						c.concept,
-						i.skills[c.concept] ?? { mastery: DEFAULT_POLICY.priorMastery, evidence: 0, delegationStreak: 0 },
+						i.skills[c.concept] ?? {
+							mastery: DEFAULT_POLICY.priorMastery,
+							evidence: 0,
+							delegationStreak: 0,
+						},
 					]),
 				)
 				expect(rank({ ...i, skills })).toBeLessThanOrEqual(rank({ ...i, skills: base }))

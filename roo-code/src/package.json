@@ -358,6 +358,17 @@
 					"default": true,
 					"description": "%settings.useAgentRules.description%"
 				},
+				"spot-code.learning.enabled": {
+					"type": "boolean",
+					"default": true,
+					"description": "%settings.learning.enabled.description%"
+				},
+				"spot-code.learning.weeklyBudgetMinutes": {
+					"type": "number",
+					"default": 120,
+					"minimum": 0,
+					"description": "%settings.learning.weeklyBudgetMinutes.description%"
+				},
 				"spot-code.apiRequestTimeout": {
 					"type": "number",
 					"default": 600,
@@ -438,6 +449,7 @@
 		"@roo-code/core": "workspace:^",
 		"@roo-code/ipc": "workspace:^",
 		"@roo-code/types": "workspace:^",
+		"@spot-code/learning-core": "workspace:^",
 		"@vscode/codicons": "^0.0.36",
 		"ai-sdk-provider-poe": "2.0.18",
 		"async-mutex": "^0.5.0",

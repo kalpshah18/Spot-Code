@@ -61,7 +61,12 @@ export function choose(input: DecisionInput, policy: Policy): Choice {
 		// DO costs 0 minutes and the budget is never negative, so DO is always feasible.
 		mode = bestMode(ev.scores) ?? "DO"
 		const prev = input.previousMode
-		if (prev && prev !== mode && ev.scores[prev].feasible && ev.scores[mode].total - ev.scores[prev].total < policy.hysteresisMargin) {
+		if (
+			prev &&
+			prev !== mode &&
+			ev.scores[prev].feasible &&
+			ev.scores[mode].total - ev.scores[prev].total < policy.hysteresisMargin
+		) {
 			mode = prev
 			hysteresisApplied = true
 		}
@@ -90,7 +95,10 @@ function uncertainConcepts(input: DecisionInput, policy: Policy): ConceptId[] {
 
 function withMastery(input: DecisionInput, ids: ConceptId[], mastery: number): DecisionInput {
 	const skills = { ...input.skills }
-	for (const id of ids) skills[id] = { evidence: 0, delegationStreak: 0, ...skills[id], mastery }
+	for (const id of ids) {
+		const prev = skills[id]
+		skills[id] = prev ? { ...prev, mastery } : { mastery, evidence: 0, delegationStreak: 0 }
+	}
 	return { ...input, skills }
 }
 
@@ -125,8 +133,11 @@ export function decide(input: DecisionInput, policy: Policy = DEFAULT_POLICY): D
 
 	const modifiers = [...choice.modifiers].sort()
 	const estLearningMinutes =
-		ev.scores[choice.mode].minutes + (choice.modifiers.has("EXPLAIN_BACK_REQUIRED") ? policy.minutes.explainBack : 0)
-	const deferredMinutes = choice.modifiers.has("DEBRIEF_QUEUED") ? policy.minutes.debriefPerConcept * focusConcepts.length : 0
+		ev.scores[choice.mode].minutes +
+		(choice.modifiers.has("EXPLAIN_BACK_REQUIRED") ? policy.minutes.explainBack : 0)
+	const deferredMinutes = choice.modifiers.has("DEBRIEF_QUEUED")
+		? policy.minutes.debriefPerConcept * focusConcepts.length
+		: 0
 
 	const counterfactuals = computeCounterfactuals(input, policy, choice.mode)
 	const { factors, reasons } = explain(input, policy, choice, focusConcepts)
@@ -164,8 +175,14 @@ export function computeCounterfactuals(
 ): { change: string; wouldBe: Mode }[] {
 	const work = input.deadline?.estimatedWorkHours ?? 0
 	const variants: [string, DecisionInput][] = [
-		["if the deadline were 3+ days away", { ...input, deadline: { hoursUntilDue: work + 72, estimatedWorkHours: work } }],
-		["if it were due in under 2 hours", { ...input, deadline: { hoursUntilDue: work + 1, estimatedWorkHours: work } }],
+		[
+			"if the deadline were 3+ days away",
+			{ ...input, deadline: { hoursUntilDue: work + 72, estimatedWorkHours: work } },
+		],
+		[
+			"if it were due in under 2 hours",
+			{ ...input, deadline: { hoursUntilDue: work + 1, estimatedWorkHours: work } },
+		],
 		["if the learning budget were full", { ...input, budget: { remainingMinutes: policy.weeklyLearningMinutes } }],
 		["if the learning budget were empty", { ...input, budget: { remainingMinutes: 0 } }],
 		["if the change were low-risk", { ...input, risk: 0, riskTags: [] }],
@@ -175,7 +192,11 @@ export function computeCounterfactuals(
 				...input,
 				skills: Object.fromEntries(
 					input.concepts.map((c) => {
-						const s = input.skills[c.concept] ?? { mastery: policy.priorMastery, evidence: 0, delegationStreak: 0 }
+						const s = input.skills[c.concept] ?? {
+							mastery: policy.priorMastery,
+							evidence: 0,
+							delegationStreak: 0,
+						}
 						return [c.concept, { ...s, mastery: Math.min(1, s.mastery + 0.3) }]
 					}),
 				),

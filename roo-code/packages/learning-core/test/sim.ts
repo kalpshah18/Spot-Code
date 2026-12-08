@@ -1,7 +1,18 @@
 // Closed-loop simulation used to validate the engine + ledger maths. Not demo data: the "learner" is a toy model.
 // A simulated engineer has a hidden true skill per concept. The engine decides each task from the ledger; the learner's
 // observable behaviour is sampled from the true skill; teaching raises the true skill; time slowly erodes it.
-import { DAY_MS, applyEvent, decide, emptyLedger, engineInputs, snapshot, type LedgerEvent, type Mode, type Modifier, type NewLedgerEvent } from "../src/index.js"
+import {
+	DAY_MS,
+	applyEvent,
+	decide,
+	emptyLedger,
+	engineInputs,
+	snapshot,
+	type LedgerEvent,
+	type Mode,
+	type Modifier,
+	type NewLedgerEvent,
+} from "../src/index.js"
 import { baseInput } from "./fixtures.js"
 
 export function mulberry32(seed: number) {
@@ -68,7 +79,12 @@ export function simulate(opts: { seed?: number; weeks?: number; tasksPerDay?: nu
 			const due = [4.5, 8, 24, 72][Math.floor(rand() * 4)]!
 			const tc = [{ concept: c.id, weight: 1, teamRelevance: c.teamRelevance }]
 			const input = () => ({
-				...baseInput({ taskId: `t${n}`, concepts: tc, deadline: { hoursUntilDue: due, estimatedWorkHours: 4 }, budget: { remainingMinutes: budget } }),
+				...baseInput({
+					taskId: `t${n}`,
+					concepts: tc,
+					deadline: { hoursUntilDue: due, estimatedWorkHours: 4 },
+					budget: { remainingMinutes: budget },
+				}),
 				...engineInputs(ledger, tc, at),
 			})
 			let d = decide(input())
@@ -81,22 +97,54 @@ export function simulate(opts: { seed?: number; weeks?: number; tasksPerDay?: nu
 			if (d.mode === "TEACH") {
 				record({ kind: "prediction", concept: c.id, at: at + 1, correct: bern(s), mode: "TEACH" })
 				const rungs = Math.min(4, Math.max(0, Math.round((1 - s) * 4 + (rand() - 0.5))))
-				record({ kind: "hint", concept: c.id, at: at + 2, rungsUsed: rungs, maxRungs: 4, solved: bern(s + 0.4), mode: "TEACH" })
+				record({
+					kind: "hint",
+					concept: c.id,
+					at: at + 2,
+					rungsUsed: rungs,
+					maxRungs: 4,
+					solved: bern(s + 0.4),
+					mode: "TEACH",
+				})
 				record({ kind: "check_question", concept: c.id, at: at + 3, correct: bern(s + 0.1), mode: "TEACH" })
 				c.trueSkill = s + 0.1 * (1 - s)
 			} else if (d.mode === "GUIDE") {
 				const rungs = Math.min(3, Math.max(0, Math.round((1 - s) * 3 + (rand() - 0.5))))
-				record({ kind: "hint", concept: c.id, at: at + 1, rungsUsed: rungs, maxRungs: 3, solved: bern(s + 0.3), mode: "GUIDE" })
+				record({
+					kind: "hint",
+					concept: c.id,
+					at: at + 1,
+					rungsUsed: rungs,
+					maxRungs: 3,
+					solved: bern(s + 0.3),
+					mode: "GUIDE",
+				})
 				record({ kind: "own_code_tests", concept: c.id, at: at + 2, passed: bern(s + 0.1), mode: "GUIDE" })
 				c.trueSkill = s + 0.05 * (1 - s)
 			} else {
 				record({ kind: "delegated", concept: c.id, at: at + 1, mode: "DO" })
 				if (d.modifiers.includes("EXPLAIN_BACK_REQUIRED"))
-					record({ kind: "explain_back", concept: c.id, at: at + 2, score: Math.min(1, Math.max(0, s + (rand() - 0.5) * 0.3)), mode: "DO" })
+					record({
+						kind: "explain_back",
+						concept: c.id,
+						at: at + 2,
+						score: Math.min(1, Math.max(0, s + (rand() - 0.5) * 0.3)),
+						mode: "DO",
+					})
 			}
 			budget = Math.max(0, budget - d.estLearningMinutes)
 			const snap = snapshot(ledger, c.id, at + 10)
-			tasks.push({ n: n++, day, concept: c.id, mode: d.mode, modifiers: d.modifiers, trueSkill: c.trueSkill, estimate: snap?.mastery ?? NaN, evidence: snap?.evidence ?? 0, probed })
+			tasks.push({
+				n: n++,
+				day,
+				concept: c.id,
+				mode: d.mode,
+				modifiers: d.modifiers,
+				trueSkill: c.trueSkill,
+				estimate: snap?.mastery ?? NaN,
+				evidence: snap?.evidence ?? 0,
+				probed,
+			})
 		}
 	}
 	return { tasks, concepts, log, ledger }

@@ -25,11 +25,11 @@ export function explain(
 
 	const top = ev.conceptValues.find((c) => c.concept === focusConcepts[0])
 	const topNote = top
-		? `'${top.concept}': mastery ${r2(top.skill.mastery)}${top.known ? ` from ${top.skill.evidence} observations` : " (no data yet)"}, team relevance ${r2(top.teamRelevance)}${top.skill.delegationStreak > 0 ? `, AI did it the last ${top.skill.delegationStreak} time(s)` : ""}`
+		? `'${top.concept}': mastery ${r2(top.skill.mastery)}${top.known ? ` (evidence ${top.skill.evidence.toFixed(1)})` : " (no data yet)"}, team relevance ${r2(top.teamRelevance)}${top.skill.delegationStreak > 0 ? `, AI did it the last ${top.skill.delegationStreak} time(s)` : ""}`
 		: "no concept with a skill gap"
 
 	const factors: Factor[] = other
-		? [
+		? ([
 				{
 					name: "learning value",
 					contribution: r2(chosen.gain - other.gain),
@@ -50,12 +50,17 @@ export function explain(
 					contribution: r2(other.riskCost - chosen.riskCost),
 					note: `Risk ${r2(input.risk)}${input.riskTags.length ? ` (${input.riskTags.join(", ")})` : ""} with skill ${r2(ev.meanMastery)}`,
 				},
-			].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)) as Factor[]
+			].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)) as Factor[])
 		: []
 
 	const reasons: string[] = []
 	if (choice.gate) reasons.push(choice.gate)
-	for (const hit of choice.policyHits) if (!choice.gate?.includes(hit)) reasons.push(`Team policy ${hit}`)
+	for (const hit of choice.policyHits) {
+		// The rule that set the mode is already the gate reason; list only the other matching rules.
+		const tag = hit.slice(0, hit.indexOf(":"))
+		if (!choice.gate?.startsWith(`Team policy (${tag})`))
+			reasons.push(`Team policy (${tag})${hit.slice(tag.length)}`)
+	}
 	if (!choice.gate && other && choice.runnerUp) {
 		// Only name factors that carry real weight: at least a quarter of the largest one.
 		const floor = Math.max(0.005, 0.25 * Math.max(...factors.map((f) => Math.abs(f.contribution))))
@@ -68,13 +73,23 @@ export function explain(
 		)
 		for (const f of pushes) reasons.push(f.note)
 	}
-	if (choice.hysteresisApplied) reasons.push(`Kept the previous mode (${choice.mode}): the alternative was only marginally better`)
+	if (choice.hysteresisApplied)
+		reasons.push(`Kept the previous mode (${choice.mode}): the alternative was only marginally better`)
 	for (const m of ["TEACH", "GUIDE"] as const) {
 		if (!s[m].feasible && m !== choice.mode)
-			reasons.push(`${m} would need ${Math.round(s[m].minutes)} learning minutes; only ${Math.round(ev.availableMinutes)} available`)
+			reasons.push(
+				`${m} would need ${Math.round(s[m].minutes)} learning minutes; only ${Math.round(ev.availableMinutes)} available`,
+			)
 	}
-	if (choice.modifiers.has("EXPLAIN_BACK_REQUIRED") && input.risk >= policy.highRisk && ev.meanMastery < policy.lowSkill)
-		reasons.push(`High risk (${r2(input.risk)}) with low skill (${r2(ev.meanMastery)}): you explain the change before approving it`)
-	if (choice.modifiers.has("DEBRIEF_QUEUED")) reasons.push("A short debrief on the focus concepts is queued for later")
+	if (
+		choice.modifiers.has("EXPLAIN_BACK_REQUIRED") &&
+		input.risk >= policy.highRisk &&
+		ev.meanMastery < policy.lowSkill
+	)
+		reasons.push(
+			`High risk (${r2(input.risk)}) with low skill (${r2(ev.meanMastery)}): you explain the change before approving it`,
+		)
+	if (choice.modifiers.has("DEBRIEF_QUEUED"))
+		reasons.push("A short debrief on the focus concepts is queued for later")
 	return { factors, reasons }
 }

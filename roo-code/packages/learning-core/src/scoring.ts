@@ -1,4 +1,12 @@
-import { MODES, type ConceptId, type ConceptSkill, type DecisionInput, type Mode, type ModeScore, type Policy } from "./types.js"
+import {
+	MODES,
+	type ConceptId,
+	type ConceptSkill,
+	type DecisionInput,
+	type Mode,
+	type ModeScore,
+	type Policy,
+} from "./types.js"
 
 export interface ConceptValue {
 	concept: ConceptId
@@ -20,7 +28,11 @@ export interface Evaluation {
 	scores: Record<Mode, ModeScore>
 }
 
-export function skillFor(input: DecisionInput, concept: ConceptId, policy: Policy): { skill: ConceptSkill; known: boolean } {
+export function skillFor(
+	input: DecisionInput,
+	concept: ConceptId,
+	policy: Policy,
+): { skill: ConceptSkill; known: boolean } {
 	const s = input.skills[concept]
 	if (s) return { skill: s, known: true }
 	return { skill: { mastery: policy.priorMastery, evidence: 0, delegationStreak: 0 }, known: false }
@@ -76,7 +88,8 @@ export function evaluate(input: DecisionInput, policy: Policy): Evaluation {
 	for (const m of MODES) {
 		const gain = policy.gain[m] * learningValue
 		const timeCost = (minutes[m] / 60) * (policy.timeValuePerHour + policy.lambdaDeadline / effectiveSlack)
-		const budgetCost = minutes[m] === 0 ? 0 : (policy.budgetScarcityWeight * minutes[m]) / Math.max(availableMinutes, 1)
+		const budgetCost =
+			minutes[m] === 0 ? 0 : (policy.budgetScarcityWeight * minutes[m]) / Math.max(availableMinutes, 1)
 		const riskCost = policy.riskWeight * input.risk * (1 - meanMastery) * policy.riskExposure[m]
 		scores[m] = {
 			gain,

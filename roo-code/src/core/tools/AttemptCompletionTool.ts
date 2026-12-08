@@ -9,6 +9,9 @@ import type { ToolUse } from "../../shared/tools"
 import { t } from "../../i18n"
 
 import { BaseTool, ToolCallbacks } from "./BaseTool"
+import { spotAfterCompletion } from "../spot/spot"
+import { spotCompletionBlock } from "../spot/prompts"
+import { createTaskHost } from "../spot/host"
 
 interface AttemptCompletionParams {
 	result: string
@@ -67,6 +70,16 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 			return
 		}
 
+		// Spot Code: a TEACH task cannot end before the engineer has had a turn.
+		const spotBlock = spotCompletionBlock(
+			task.getSpotState()?.decision,
+			task.toolUsage["ask_followup_question"]?.attempts ?? 0,
+		)
+		if (spotBlock) {
+			pushToolResult(formatResponse.toolError(spotBlock))
+			return
+		}
+
 		try {
 			if (!result) {
 				task.consecutiveMistakeCount++
@@ -78,6 +91,19 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 			task.consecutiveMistakeCount = 0
 
 			await task.say("completion_result", result, undefined, false)
+
+			// Spot Code: record what happened and check understanding before the engineer approves the result.
+			if (!task.parentTaskId && task.spot) {
+				const host = createTaskHost(task)
+				if (host) {
+					try {
+						await spotAfterCompletion(host, task.spot, result)
+					} catch (error) {
+						if (task.abort || task.abandoned) throw error
+						host.log(`[spot] post-task step skipped: ${(error as Error)?.message ?? String(error)}`)
+					}
+				}
+			}
 
 			// Check for subtask using parentTaskId (metadata-driven delegation)
 			if (task.parentTaskId) {

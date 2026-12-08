@@ -43,7 +43,16 @@ export function validateEvent(e: LedgerEvent): void {
 	if (!Number.isFinite(e.at)) throw new RangeError(`event ${e.id}: at must be a finite timestamp`)
 	if (e.kind === "explain_back" && !(e.score >= 0 && e.score <= 1))
 		throw new RangeError(`event ${e.id}: score must be in [0, 1]`)
-	if (e.kind === "hint" && !(Number.isInteger(e.maxRungs) && e.maxRungs >= 1 && Number.isInteger(e.rungsUsed) && e.rungsUsed >= 0 && e.rungsUsed <= e.maxRungs))
+	if (
+		e.kind === "hint" &&
+		!(
+			Number.isInteger(e.maxRungs) &&
+			e.maxRungs >= 1 &&
+			Number.isInteger(e.rungsUsed) &&
+			e.rungsUsed >= 0 &&
+			e.rungsUsed <= e.maxRungs
+		)
+	)
 		throw new RangeError(`event ${e.id}: need integers 0 <= rungsUsed <= maxRungs, maxRungs >= 1`)
 }
 
@@ -85,7 +94,9 @@ function applyInPlace(state: LedgerState, e: LedgerEvent, p: LedgerPolicy): void
 	if (state.seen.has(e.id)) return
 	const prev = state.concepts[e.concept] ?? freshConcept(e.concept, p)
 	if (prev.updatedAt !== null && e.at < prev.updatedAt)
-		throw new RangeError(`event ${e.id} is older than the last event for '${e.concept}'; replay the log in time order`)
+		throw new RangeError(
+			`event ${e.id} is older than the last event for '${e.concept}'; replay the log in time order`,
+		)
 
 	const c: ConceptState = { ...prev }
 	const obs = observation(e, p)
@@ -99,7 +110,10 @@ function applyInPlace(state: LedgerState, e: LedgerEvent, p: LedgerPolicy): void
 			c.stabilityDays =
 				obs.y >= p.successThreshold
 					? // Succeeding after a longer gap is stronger proof of durable memory.
-						Math.min(p.maxStabilityDays, prev.stabilityDays * (1 + p.stabilityGrowth * Math.min(1, gapDays / prev.stabilityDays)))
+						Math.min(
+							p.maxStabilityDays,
+							prev.stabilityDays * (1 + p.stabilityGrowth * Math.min(1, gapDays / prev.stabilityDays)),
+						)
 					: Math.max(p.minStabilityDays, prev.stabilityDays * p.lapseFactor)
 		}
 		c.alpha = alpha + obs.w * obs.y
@@ -188,7 +202,11 @@ export function dueReprobes(
 ): { concept: ConceptId; retention: number; masteryBeforeFading: number }[] {
 	return Object.values(state.concepts)
 		.filter((c) => c.observations > 0)
-		.map((c) => ({ concept: c.concept, retention: retention(c, now), masteryBeforeFading: c.alpha / (c.alpha + c.beta) }))
+		.map((c) => ({
+			concept: c.concept,
+			retention: retention(c, now),
+			masteryBeforeFading: c.alpha / (c.alpha + c.beta),
+		}))
 		.filter((d) => d.retention < p.reprobeRetention && d.masteryBeforeFading >= p.reprobeMinMastery)
 		.sort((a, b) => a.retention - b.retention || a.concept.localeCompare(b.concept))
 }
@@ -198,14 +216,28 @@ export function timeline(
 	events: readonly LedgerEvent[],
 	concept: ConceptId,
 	p: LedgerPolicy = DEFAULT_LEDGER_POLICY,
-): { at: number; eventId: string; kind: LedgerEvent["kind"]; mastery: number; evidence: number; delegationStreak: number }[] {
+): {
+	at: number
+	eventId: string
+	kind: LedgerEvent["kind"]
+	mastery: number
+	evidence: number
+	delegationStreak: number
+}[] {
 	const state = emptyLedger()
 	const out = []
 	for (const e of sortEvents(events)) {
 		applyInPlace(state, e, p)
 		if (e.concept !== concept) continue
 		const s = snapshot(state, concept, e.at, p)!
-		out.push({ at: e.at, eventId: e.id, kind: e.kind, mastery: s.mastery, evidence: s.evidence, delegationStreak: s.delegationStreak })
+		out.push({
+			at: e.at,
+			eventId: e.id,
+			kind: e.kind,
+			mastery: s.mastery,
+			evidence: s.evidence,
+			delegationStreak: s.delegationStreak,
+		})
 	}
 	return out
 }

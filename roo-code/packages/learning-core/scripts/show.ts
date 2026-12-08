@@ -22,7 +22,9 @@ const cases = {
 for (const [name, input] of Object.entries(cases)) {
 	const d = decide(input)
 	console.log(`\n=== ${name}`)
-	console.log(`${d.mode}${d.modifiers.length ? " + " + d.modifiers.join(", ") : ""}  (confidence ${d.confidence}, ~${d.estLearningMinutes} min now${d.deferredMinutes ? `, ${d.deferredMinutes} min later` : ""})`)
+	console.log(
+		`${d.mode}${d.modifiers.length ? " + " + d.modifiers.join(", ") : ""}  (confidence ${d.confidence}, ~${d.estLearningMinutes} min now${d.deferredMinutes ? `, ${d.deferredMinutes} min later` : ""})`,
+	)
 	for (const r of d.reasons) console.log(`  - ${r}`)
 	for (const c of d.counterfactuals) console.log(`  ↳ would be ${c.wouldBe} ${c.change}`)
 }

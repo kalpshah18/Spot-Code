@@ -7,16 +7,17 @@ The decision engine for Spot Code. For each task it decides whether to **TEACH**
 1. **Hard gates**, in order: a team policy rule for one of the task's risk tags; a critical deadline (slack below `criticalSlackHours` → DO).
 2. **Scores** for each mode:
 
-   ```
-   score(m) = gain[m]·learningValue − timeCost(m) − budgetCost(m) − riskCost(m)
-   learningValue = Σ weight · teamRelevance · (1 − mastery) · atrophy  +  familiarityWeight · (1 − familiarity)
-   atrophy       = 1 + streakWeight · min(delegationStreak, streakCap)
-   timeCost(m)   = hours(m) · (timeValuePerHour + lambdaDeadline / slack)
-   budgetCost(m) = budgetScarcityWeight · minutes(m) / availableMinutes
-   riskCost(m)   = riskWeight · risk · (1 − meanMastery) · riskExposure[m]
-   ```
+    ```
+    score(m) = gain[m]·learningValue − timeCost(m) − budgetCost(m) − riskCost(m)
+    learningValue = Σ weight · teamRelevance · (1 − mastery) · atrophy  +  familiarityWeight · (1 − familiarity)
+    atrophy       = 1 + streakWeight · min(delegationStreak, streakCap)
+    timeCost(m)   = hours(m) · (timeValuePerHour + lambdaDeadline / slack)
+    budgetCost(m) = budgetScarcityWeight · minutes(m) / availableMinutes
+    riskCost(m)   = riskWeight · risk · (1 − meanMastery) · riskExposure[m]
+    ```
 
-   Modes that need more learning minutes than are left (plus a borrow allowance when value is high) are not allowed. Ties go to the less hands-on mode. A small hysteresis margin stops flip-flopping.
+    Modes that need more learning minutes than are left (plus a borrow allowance when value is high) are not allowed. Ties go to the less hands-on mode. A small hysteresis margin stops flip-flopping.
+
 3. **Modifiers**: `PREDICT_FIRST` (TEACH), `DEBRIEF_QUEUED` (DO when there was something worth learning), `EXPLAIN_BACK_REQUIRED` (high risk with low skill, whatever the mode, except TEACH where the engineer writes it), `PROBE_FIRST` (only when the unknown skill would actually change the decision).
 4. **Explanation**: factors are the score terms of the chosen mode minus the runner-up's; counterfactuals re-run the engine with one input changed.
 
@@ -32,15 +33,15 @@ The decision engine for Spot Code. For each task it decides whether to **TEACH**
 The ledger turns what the engineer was observed doing into the engine's skill inputs. It is a log of events; all
 numbers are derived by replaying it, so each one can be traced back to the events behind it.
 
-| Event | Observation (0..1) | Weight |
-|---|---|---|
-| `prediction` (before reveal) | correct ? 1 : 0 | 0.5 |
-| `hint` (ladder) | solved ? 1 − rungsUsed / (maxRungs + 1) : 0 | 1.0 |
-| `check_question` | correct ? 1 : 0 | 0.7 |
-| `explain_back` | graded score | 1.0 |
-| `own_code_tests` | passed ? 1 : 0.25 | 0.8 |
-| `probe` (diagnostic / re-probe) | correct ? 1 : 0 | 1.0 |
-| `delegated` (AI did it) | none: extends the delegation streak | – |
+| Event                           | Observation (0..1)                          | Weight |
+| ------------------------------- | ------------------------------------------- | ------ |
+| `prediction` (before reveal)    | correct ? 1 : 0                             | 0.5    |
+| `hint` (ladder)                 | solved ? 1 − rungsUsed / (maxRungs + 1) : 0 | 1.0    |
+| `check_question`                | correct ? 1 : 0                             | 0.7    |
+| `explain_back`                  | graded score                                | 1.0    |
+| `own_code_tests`                | passed ? 1 : 0.25                           | 0.8    |
+| `probe` (diagnostic / re-probe) | correct ? 1 : 0                             | 1.0    |
+| `delegated` (AI did it)         | none: extends the delegation streak         | –      |
 
 - **Mastery** = α / (α + β): a weighted average of observations on top of a weak prior (0.3, strength 2).
 - **Forgetting**: evidence above the prior halves every `stabilityDays` (starts at 7). A success after a gap lengthens it

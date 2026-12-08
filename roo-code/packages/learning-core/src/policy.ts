@@ -43,7 +43,9 @@ export const DEFAULT_POLICY: Policy = {
 	forceRules: [],
 }
 
-type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : DeepPartial<T[K]>) : T[K] }
+type DeepPartial<T> = {
+	[K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : DeepPartial<T[K]>) : T[K]
+}
 
 /** Merge a team's partial policy over the defaults and validate it. Throws on invalid values. */
 export function resolvePolicy(partial: DeepPartial<Policy> = {}): Policy {
@@ -94,7 +96,13 @@ export function validatePolicy(p: Policy): void {
 	// The gates and the monotonicity guarantees rely on this ordering.
 	if (!(p.gain.TEACH >= p.gain.GUIDE && p.gain.GUIDE >= p.gain.DO && p.gain.DO >= 0))
 		throw new RangeError("policy.gain must satisfy TEACH >= GUIDE >= DO >= 0")
-	if (!(p.riskExposure.DO >= p.riskExposure.GUIDE && p.riskExposure.GUIDE >= p.riskExposure.TEACH && p.riskExposure.TEACH >= 0))
+	if (
+		!(
+			p.riskExposure.DO >= p.riskExposure.GUIDE &&
+			p.riskExposure.GUIDE >= p.riskExposure.TEACH &&
+			p.riskExposure.TEACH >= 0
+		)
+	)
 		throw new RangeError("policy.riskExposure must satisfy DO >= GUIDE >= TEACH >= 0")
 	if (!(p.minutes.teachBase >= p.minutes.guideBase && p.minutes.teachPerConcept >= p.minutes.guidePerConcept))
 		throw new RangeError("policy.minutes: TEACH must take at least as long as GUIDE")

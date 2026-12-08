@@ -571,7 +571,7 @@ export async function presentAssistantMessage(cline: Task) {
 
 				try {
 					const toolRequirements =
-						disabledTools?.reduce(
+						cline.getEffectiveDisabledTools(disabledTools)?.reduce(
 							(acc: Record<string, boolean>, tool: string) => {
 								acc[tool] = false
 								const resolvedToolName = resolveToolAlias(tool)

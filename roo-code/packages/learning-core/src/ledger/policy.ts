@@ -34,8 +34,15 @@ export function validateLedgerPolicy(p: LedgerPolicy): void {
 	unit("reprobeMinMastery", p.reprobeMinMastery)
 	unit("lapseFactor", p.lapseFactor)
 	if (!(p.priorStrength > 0)) throw new RangeError("ledgerPolicy.priorStrength must be > 0")
-	if (!(p.minStabilityDays > 0 && p.minStabilityDays <= p.initialStabilityDays && p.initialStabilityDays <= p.maxStabilityDays))
+	if (
+		!(
+			p.minStabilityDays > 0 &&
+			p.minStabilityDays <= p.initialStabilityDays &&
+			p.initialStabilityDays <= p.maxStabilityDays
+		)
+	)
 		throw new RangeError("ledgerPolicy stability days must satisfy 0 < min <= initial <= max")
 	if (!(p.stabilityGrowth >= 0)) throw new RangeError("ledgerPolicy.stabilityGrowth must be >= 0")
-	for (const [k, w] of Object.entries(p.weights)) if (!(w >= 0)) throw new RangeError(`ledgerPolicy.weights.${k} must be >= 0`)
+	for (const [k, w] of Object.entries(p.weights))
+		if (!(w >= 0)) throw new RangeError(`ledgerPolicy.weights.${k} must be >= 0`)
 }

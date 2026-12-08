@@ -9,7 +9,8 @@
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit",
 		"show": "tsx scripts/show.ts",
-		"simulate": "tsx scripts/simulate.ts"
+		"simulate": "tsx scripts/simulate.ts",
+		"check-types": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@types/node": "20.17.10",
@@ -18,5 +19,11 @@
 		"typescript": "5.8.3",
 		"vitest": "3.2.4"
 	},
-	"packageManager": "pnpm@10.8.1"
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"import": "./src/index.ts",
+			"default": "./src/index.ts"
+		}
+	}
 }

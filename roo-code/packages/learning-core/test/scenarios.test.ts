@@ -28,8 +28,12 @@ describe("scenarios", () => {
 	})
 
 	it("atrophy: a skilled engineer who has delegated this concept 4 times in a row is guided, not served", () => {
-		const fresh = decide(baseInput({ skills: { "sql-joins": { mastery: 0.85, evidence: 10, delegationStreak: 0 } } }))
-		const streak = decide(baseInput({ skills: { "sql-joins": { mastery: 0.85, evidence: 10, delegationStreak: 4 } } }))
+		const fresh = decide(
+			baseInput({ skills: { "sql-joins": { mastery: 0.85, evidence: 10, delegationStreak: 0 } } }),
+		)
+		const streak = decide(
+			baseInput({ skills: { "sql-joins": { mastery: 0.85, evidence: 10, delegationStreak: 4 } } }),
+		)
 		expect(fresh.mode).toBe("DO")
 		expect(streak.mode).toBe("GUIDE")
 		expect(streak.reasons.join(" ")).toMatch(/AI did it the last 4 time/)
@@ -79,6 +83,20 @@ describe("scenarios", () => {
 		const d = decide(baseInput({ riskTags: ["hotfix"] }), policy)
 		expect(d.mode).toBe("DO")
 		expect(d.gate).toMatch(/Team policy \(hotfix\)/)
+		expect(d.reasons.filter((r) => r.includes("hotfix"))).toHaveLength(1)
+	})
+
+	it("lists other matching team rules, once each", () => {
+		const policy = resolvePolicy({
+			forceRules: [
+				{ tag: "hotfix", mode: "DO", reason: "ship first" },
+				{ tag: "auth", addModifiers: ["EXPLAIN_BACK_REQUIRED"], reason: "auth changes need an explain-back" },
+			],
+		})
+		const d = decide(baseInput({ riskTags: ["hotfix", "auth"] }), policy)
+		expect(d.reasons).toContain("Team policy (auth): auth changes need an explain-back")
+		expect(d.reasons.filter((r) => r.includes("(hotfix)"))).toHaveLength(1)
+		expect(d.modifiers).toContain("EXPLAIN_BACK_REQUIRED")
 	})
 
 	it("unknown skill that would change the decision: probe first", () => {
@@ -104,7 +122,8 @@ describe("scenarios", () => {
 	it("unknown deadline or fallback inputs lower confidence", () => {
 		expect(decide(baseInput({ deadline: null })).confidence).toBe("low")
 		expect(
-			decide(baseInput({ provenance: { concepts: "fallback", risk: "observed", familiarity: "observed" } })).confidence,
+			decide(baseInput({ provenance: { concepts: "fallback", risk: "observed", familiarity: "observed" } }))
+				.confidence,
 		).toBe("low")
 	})
 

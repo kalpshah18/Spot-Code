@@ -28,12 +28,15 @@ describe("engine + ledger closed loop", () => {
 	})
 
 	it("the weakest concept improves by at least 0.2 over four weeks", () => {
-		for (const r of runs) expect(r.concepts.find((c) => c.id === "sql-joins")!.trueSkill).toBeGreaterThanOrEqual(0.35)
+		for (const r of runs)
+			expect(r.concepts.find((c) => c.id === "sql-joins")!.trueSkill).toBeGreaterThanOrEqual(0.35)
 	})
 
 	it("teaches the weak concept more than the strong one", () => {
 		for (const r of runs) {
-			const hands = (id: string) => r.tasks.filter((t) => t.concept === id && t.mode !== "DO").length / Math.max(1, r.tasks.filter((t) => t.concept === id).length)
+			const hands = (id: string) =>
+				r.tasks.filter((t) => t.concept === id && t.mode !== "DO").length /
+				Math.max(1, r.tasks.filter((t) => t.concept === id).length)
 			expect(hands("sql-joins")).toBeGreaterThan(hands("git-basics"))
 		}
 	})

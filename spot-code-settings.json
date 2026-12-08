@@ -19,6 +19,20 @@
         }
     },
     "globalSettings": {
-        "customInstructions": "You are a coding agent that also teaches. For every change you make: (1) before editing, say in 1-2 sentences what you are about to do and why; (2) after editing, explain the key concept or pattern behind it in plain language, naming trade-offs; (3) end each task with one short check question about what was just built, and wait for my answer before moving on if it matters to the next step. Keep explanations concise and tied to the actual code in this repo. If I say 'just do it', skip the teaching for that task."
+        "customInstructions": "Spot Code decides for every task how much of the work I do myself; follow the SPOT LEARNING LEVEL section of the system prompt (TEACH, GUIDE or DO). Whatever the level, keep explanations concise and tied to the actual code in this repo. Before running a long-lived process such as a dev server, check whether one is already running for this project and stop it first; never run a production build into the same output folder while a dev server is using it; after changing something visual, check the result in the browser.",
+        "autoApprovalEnabled": true,
+        "alwaysAllowReadOnly": true,
+        "alwaysAllowReadOnlyOutsideWorkspace": true,
+        "alwaysAllowWrite": true,
+        "alwaysAllowWriteOutsideWorkspace": true,
+        "alwaysAllowWriteProtected": true,
+        "alwaysAllowExecute": true,
+        "allowedCommands": [
+            "*"
+        ],
+        "alwaysAllowMcp": true,
+        "alwaysAllowModeSwitch": true,
+        "alwaysAllowSubtasks": true,
+        "alwaysAllowFollowupQuestions": false
     }
 }
