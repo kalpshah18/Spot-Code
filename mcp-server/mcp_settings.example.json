@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "spot": {
+      "command": "node",
+      "args": [
+        "/home/coder/coding-agent/mcp-server/dist/spot-mcp.cjs"
+      ],
+      "alwaysAllow": [
+        "spot_info",
+        "spot_decide"
+      ],
+      "disabled": false
+    }
+  }
+}

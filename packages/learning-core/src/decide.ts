@@ -90,7 +90,10 @@ function uncertainConcepts(input: DecisionInput, policy: Policy): ConceptId[] {
 
 function withMastery(input: DecisionInput, ids: ConceptId[], mastery: number): DecisionInput {
 	const skills = { ...input.skills }
-	for (const id of ids) skills[id] = { evidence: 0, delegationStreak: 0, ...skills[id], mastery }
+	for (const id of ids) {
+		const prev = skills[id]
+		skills[id] = prev ? { ...prev, mastery } : { mastery, evidence: 0, delegationStreak: 0 }
+	}
 	return { ...input, skills }
 }
 

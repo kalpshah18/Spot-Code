@@ -8,7 +8,9 @@ teach, guide or just do the work, from the deadline, the risk, the engineer's sk
 | Path | What it is |
 |---|---|
 | `roo-code/` | The VS Code extension: a fork of [Roo Code](https://github.com/RooCodeInc/Roo-Code) (Apache-2.0) v3.53.0, renamed to Spot Code. Imported as a squashed `git subtree` from upstream `b867ec9`. |
-| `packages/learning-core/` | The decision engine (TEACH / GUIDE / DO). Plain TypeScript, no VS Code dependency. See its README. |
+| `packages/learning-core/` | The decision engine (TEACH / GUIDE / DO) and skill ledger. Plain TypeScript, no VS Code dependency. See its README. |
+| `mcp-server/` | Spot's MCP server: exposes the engine to Spot Code (and any MCP client). Develop and test it with plain Node; see its README. |
+| `tools/spot-e2e/` | Headless-Chrome helpers; `mcp-check.cjs` checks live that Spot Code uses the MCP server. |
 | `spot-code-settings.json` | Provider profile (Ollama, `qwen3-coder:30b`, 64K context) and teaching instructions, auto-imported on startup. |
 | `Dockerfile`, `docker-compose.yml` | Browser VS Code (code-server) with Spot Code installed. |
 
