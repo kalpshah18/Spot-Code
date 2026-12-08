@@ -9,15 +9,17 @@ import {
 	skillFacts,
 	skillLabel,
 	snapshot,
+	updatePace,
 	usableHours,
 	weeklyBudgetHours,
+	workingHoursBetween,
 	DAY_MS,
 	type LedgerEvent,
 	type TreeDecision,
 } from "@spot-code/learning-core"
 
 import { fileStats, isGitRepo, loadRules } from "./repo.js"
-import { EngineerStore } from "./store.js"
+import { EngineerStore, type DecisionRecord } from "./store.js"
 
 export interface DecideParams {
 	engineer?: string
@@ -49,6 +51,8 @@ export interface DecideResult {
 		aiHoursSource: string
 		deadline: string
 		budgetWeekHours: number
+		/** The engineer's learning pace used for the hours (1 = typical). */
+		pace: number
 		gitRepo: boolean
 	}
 }
@@ -98,6 +102,7 @@ export function decideTask(params: DecideParams, now = Date.now()): DecideResult
 	const week = isoWeekKey(now, rules)
 	const budgetWeek = weeklyBudgetHours(rules)
 	const taskId = t.id ?? `task-${now}`
+	const pace = store.pace().pace
 
 	const decision = decideTree(
 		{
@@ -106,6 +111,7 @@ export function decideTask(params: DecideParams, now = Date.now()): DecideResult
 			aiHours: ai.hours,
 			usableHours: deadline.usable,
 			budgetHoursLeft: Math.max(0, budgetWeek - store.spentHours(week)),
+			pace,
 			risk,
 		},
 		rules,
@@ -120,6 +126,8 @@ export function decideTask(params: DecideParams, now = Date.now()): DecideResult
 		decidingSkill: decision.decidingSkill,
 		centralSkills: tags.filter((s) => s.central).map((s) => s.skill),
 		extraLearningHours: decision.level === "DO" ? 0 : decision.hours.extraLearning,
+		aiHours: ai.hours,
+		pace,
 	})
 
 	const summary = [
@@ -138,6 +146,7 @@ export function decideTask(params: DecideParams, now = Date.now()): DecideResult
 			aiHoursSource: `${ai.hours}h from ${ai.source}`,
 			deadline: deadline.text,
 			budgetWeekHours: budgetWeek,
+			pace,
 			gitRepo: isGitRepo(params.repoPath),
 		},
 	}
@@ -187,7 +196,39 @@ export function recordOutcome(params: RecordParams, now = Date.now()) {
 	replay([...store.events(), ...events], ledgerPolicyFromRules(rules))
 	store.appendEvents(events)
 	store.addSpentHours(isoWeekKey(now, rules), charged)
-	return { recorded: events.map((e) => `${e.kind} ${e.concept}`), budgetChargedHours: charged, taskFound: decision !== undefined, taskCompleted: completed }
+	const pace = firstOutcome ? learnPace(store, decision!, params.learningHours, now, rules) : undefined
+	return {
+		recorded: events.map((e) => `${e.kind} ${e.concept}`),
+		budgetChargedHours: charged,
+		taskFound: decision !== undefined,
+		taskCompleted: completed,
+		...(pace ? { pace } : {}),
+	}
+}
+
+/**
+ * After a finished Teach / Partial task, compare the learning it took with the estimate and update the engineer's pace.
+ * Actual learning hours are the ones reported, else timed: working hours from the decision to completion,
+ * times the usable fraction, minus the AI's hours.
+ */
+function learnPace(
+	store: EngineerStore,
+	decision: DecisionRecord,
+	reportedHours: number | undefined,
+	now: number,
+	rules: ReturnType<typeof loadRules>["rules"],
+) {
+	if (decision.level === "DO" || decision.pace === undefined || decision.aiHours === undefined || !(rules.paceAlpha > 0)) return undefined
+	const source = reportedHours !== undefined ? "reported" : "timed"
+	const actual = reportedHours ?? workingHoursBetween(decision.at, now, rules) * rules.usableFraction - decision.aiHours
+	const { state, update } = updatePace(
+		store.pace(),
+		{ typicalLearningHours: decision.extraLearningHours / decision.pace, actualLearningHours: actual },
+		now,
+		rules,
+	)
+	if (update.updated) store.setPace(state)
+	return { source, actualLearningHours: Math.round(actual * 100) / 100, ...update }
 }
 
 export function profile(params: { engineer?: string; repoPath?: string }, now = Date.now()) {
@@ -213,11 +254,13 @@ export function profile(params: { engineer?: string; repoPath?: string }, now = 
 	const week = isoWeekKey(now, rules)
 	const weekly = weeklyBudgetHours(rules)
 	const spent = store.spentHours(week)
+	const pace = store.pace()
 	return {
 		engineer,
 		dataFolder: store.dir,
 		skills,
 		budget: { week, weeklyHours: weekly, spentHours: spent, leftHours: h1(Math.max(0, weekly - spent)) },
+		pace: { value: pace.pace, fromTasks: pace.observations, meaning: "learning takes this many times the typical estimate (1 = typical)" },
 		recentDecisions: store
 			.decisions()
 			.slice(-5)

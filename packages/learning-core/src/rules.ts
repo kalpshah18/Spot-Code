@@ -38,6 +38,14 @@ export interface TeamRules {
 	/** Size fallbacks for the AI's hours when there is no ticket estimate or model guess. */
 	sizeHours: { S: number; M: number; L: number }
 
+	/** Weight of the newest finished task in the engineer's pace (moving average). 0 turns pace learning off. */
+	paceAlpha: number
+	/** The pace stays within these bounds (1 = typical). */
+	paceMin: number
+	paceMax: number
+	/** Tasks with less estimated learning than this don't update the pace (too small to measure). */
+	paceMinLearningHours: number
+
 	/** Path fragments that make a change high-risk on their own. */
 	tripwirePaths: string[]
 	/** Ticket labels that make a change high-risk on their own. */
@@ -95,6 +103,11 @@ export const DEFAULT_RULES: TeamRules = {
 	learningBudgetPercent: 20,
 	sizeHours: { S: 1, M: 3, L: 8 },
 
+	paceAlpha: 0.2,
+	paceMin: 0.5,
+	paceMax: 2,
+	paceMinLearningHours: 0.25,
+
 	tripwirePaths: ["payment", "billing", "checkout", "refund", "invoice", "auth", "login", "session", "password", "security", "crypto", "secret"],
 	tripwireLabels: ["security", "incident", "hotfix"],
 	riskPoints: { publicApi: 2, buggyFile: 1, lowCoverage: 1, noRollback: 1 },
@@ -136,6 +149,9 @@ export function validateRules(r: TeamRules): void {
 	if (!r.workingDays.length || r.workingDays.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) fail("workingDays must be 0..6")
 	if (!(r.learningBudgetPercent >= 0 && r.learningBudgetPercent <= 100)) fail("learningBudgetPercent must be 0..100")
 	if (!(r.mediumRiskAt > 0 && r.mediumRiskAt < r.highRiskAt)) fail("need 0 < mediumRiskAt < highRiskAt")
+	if (!(r.paceAlpha >= 0 && r.paceAlpha <= 1)) fail("paceAlpha must be in [0, 1]")
+	if (!(r.paceMin > 0 && r.paceMin <= 1 && r.paceMax >= 1)) fail("need 0 < paceMin <= 1 <= paceMax")
+	if (!(r.paceMinLearningHours >= 0)) fail("paceMinLearningHours must be >= 0")
 	if (!(r.skillHalfLifeDays > 0 && r.quizCooldownDays >= 0)) fail("skillHalfLifeDays must be > 0, quizCooldownDays >= 0")
 	if (!r.skills.length || new Set(r.skills.map((s) => s.id)).size !== r.skills.length) fail("skills must be a non-empty list of unique ids")
 	for (const [k, v] of Object.entries(r.riskPoints)) if (!(v >= 0)) fail(`riskPoints.${k} must be >= 0`)
