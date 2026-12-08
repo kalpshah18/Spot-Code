@@ -22,6 +22,10 @@ export function spotSettings() {
 	}
 }
 
+export function spotLayoutSettings() {
+	return { autoOpenChat: vscode.workspace.getConfiguration(Package.name).get<boolean>("layout.autoOpenChat", true) }
+}
+
 async function listWorkspaceFiles(cwd: string): Promise<string[]> {
 	try {
 		const { stdout } = await run("git", ["-C", cwd, "ls-files"], { maxBuffer: 8 * 1024 * 1024, timeout: 10_000 })

@@ -358,6 +358,11 @@
 					"default": true,
 					"description": "%settings.useAgentRules.description%"
 				},
+				"spot-code.layout.autoOpenChat": {
+					"type": "boolean",
+					"default": true,
+					"description": "%settings.layout.autoOpenChat.description%"
+				},
 				"spot-code.learning.enabled": {
 					"type": "boolean",
 					"default": true,

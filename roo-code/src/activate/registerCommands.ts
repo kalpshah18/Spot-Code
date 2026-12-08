@@ -44,12 +44,11 @@ export function setPanel(
 	newPanel: vscode.WebviewPanel | vscode.WebviewView | undefined,
 	type: "sidebar" | "tab",
 ): void {
+	// The sidebar (sessions) and the chat tab exist side by side: setting one must not forget the other.
 	if (type === "sidebar") {
 		sidebarPanel = newPanel as vscode.WebviewView
-		tabPanel = undefined
 	} else {
 		tabPanel = newPanel as vscode.WebviewPanel
-		sidebarPanel = undefined
 	}
 }
 
@@ -59,8 +58,19 @@ export type RegisterCommandOptions = {
 	provider: ClineProvider
 }
 
+/** Open the chat in the editor area, or bring the open one to the front. */
+export async function openChat(options: Omit<RegisterCommandOptions, "provider">): Promise<ClineProvider | undefined> {
+	const existing = ClineProvider.getChatInstance()
+	if (existing) {
+		existing.revealChat()
+		return existing
+	}
+	return openClineInNewTab(options)
+}
+
 export const registerCommands = (options: RegisterCommandOptions) => {
-	const { context } = options
+	const { context, outputChannel } = options
+	ClineProvider.chatOpener = () => openChat({ context, outputChannel })
 
 	for (const [id, callback] of Object.entries(getCommandsMap(options))) {
 		const command = getCommand(id as CommandId)
@@ -84,10 +94,8 @@ const getCommandsMap = ({ context, outputChannel, provider }: RegisterCommandOpt
 		// This ensures the focus happens after the view has switched
 		await visibleProvider.postMessageToWebview({ type: "action", action: "focusInput" })
 	},
-	popoutButtonClicked: () => {
-		return openClineInNewTab({ context, outputChannel })
-	},
-	openInNewTab: () => openClineInNewTab({ context, outputChannel }),
+	popoutButtonClicked: () => openChat({ context, outputChannel }),
+	openInNewTab: () => openChat({ context, outputChannel }),
 	settingsButtonClicked: () => {
 		const visibleProvider = getVisibleProviderOrLog(outputChannel)
 

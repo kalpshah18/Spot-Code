@@ -70,6 +70,7 @@ import { getWorkspacePath } from "../../utils/path"
 import { OrganizationAllowListViolationError } from "../../utils/errors"
 
 import { setPanel } from "../../activate/registerCommands"
+import { buildSessionsSnapshot } from "../spot/sessions"
 
 import { t } from "../../i18n"
 
@@ -212,8 +213,10 @@ export class ClineProvider
 
 			// Create named listener functions so we can remove them later.
 			const onTaskStarted = () => this.emit(RooCodeEventName.TaskStarted, instance.taskId)
-			const onTaskCompleted = (taskId: string, tokenUsage: TokenUsage, toolUsage: ToolUsage) =>
+			const onTaskCompleted = (taskId: string, tokenUsage: TokenUsage, toolUsage: ToolUsage) => {
 				this.emit(RooCodeEventName.TaskCompleted, taskId, tokenUsage, toolUsage)
+				ClineProvider.scheduleSessionsPush()
+			}
 			const onTaskAborted = async () => {
 				this.emit(RooCodeEventName.TaskAborted, instance.taskId)
 
@@ -245,16 +248,30 @@ export class ClineProvider
 			}
 			const onTaskFocused = () => this.emit(RooCodeEventName.TaskFocused, instance.taskId)
 			const onTaskUnfocused = () => this.emit(RooCodeEventName.TaskUnfocused, instance.taskId)
-			const onTaskActive = (taskId: string) => this.emit(RooCodeEventName.TaskActive, taskId)
-			const onTaskInteractive = (taskId: string) => this.emit(RooCodeEventName.TaskInteractive, taskId)
-			const onTaskResumable = (taskId: string) => this.emit(RooCodeEventName.TaskResumable, taskId)
-			const onTaskIdle = (taskId: string) => this.emit(RooCodeEventName.TaskIdle, taskId)
+			const onTaskActive = (taskId: string) => {
+				this.emit(RooCodeEventName.TaskActive, taskId)
+				ClineProvider.scheduleSessionsPush()
+			}
+			const onTaskInteractive = (taskId: string) => {
+				this.emit(RooCodeEventName.TaskInteractive, taskId)
+				ClineProvider.scheduleSessionsPush()
+			}
+			const onTaskResumable = (taskId: string) => {
+				this.emit(RooCodeEventName.TaskResumable, taskId)
+				ClineProvider.scheduleSessionsPush()
+			}
+			const onTaskIdle = (taskId: string) => {
+				this.emit(RooCodeEventName.TaskIdle, taskId)
+				ClineProvider.scheduleSessionsPush()
+			}
 			const onTaskPaused = (taskId: string) => this.emit(RooCodeEventName.TaskPaused, taskId)
 			const onTaskUnpaused = (taskId: string) => this.emit(RooCodeEventName.TaskUnpaused, taskId)
 			const onTaskSpawned = (taskId: string) => this.emit(RooCodeEventName.TaskSpawned, taskId)
 			const onTaskUserMessage = (taskId: string) => this.emit(RooCodeEventName.TaskUserMessage, taskId)
-			const onTaskTokenUsageUpdated = (taskId: string, tokenUsage: TokenUsage, toolUsage: ToolUsage) =>
+			const onTaskTokenUsageUpdated = (taskId: string, tokenUsage: TokenUsage, toolUsage: ToolUsage) => {
 				this.emit(RooCodeEventName.TaskTokenUsageUpdated, taskId, tokenUsage, toolUsage)
+				ClineProvider.scheduleSessionsPush()
+			}
 
 			// Attach the listeners.
 			instance.on(RooCodeEventName.TaskStarted, onTaskStarted)
@@ -350,6 +367,7 @@ export class ClineProvider
 		// all the called tasks.
 		this.clineStack.push(task)
 		task.emit(RooCodeEventName.TaskFocused)
+		ClineProvider.scheduleSessionsPush()
 
 		// Perform special setup provider specific tasks.
 		await this.performPreparationTasks(task)
@@ -389,6 +407,7 @@ export class ClineProvider
 
 		// Pop the top Cline instance from the stack.
 		let task = this.clineStack.pop()
+		ClineProvider.scheduleSessionsPush()
 
 		if (task) {
 			// Capture delegation metadata before abort/dispose, since abortTask(true)
@@ -586,6 +605,7 @@ export class ClineProvider
 		this.flushGlobalStateWriteThrough()
 		this.log("Disposed all disposables")
 		ClineProvider.activeInstances.delete(this)
+		ClineProvider.scheduleSessionsPush()
 
 		// Clean up any event listeners attached to this provider
 		this.removeAllListeners()
@@ -593,12 +613,66 @@ export class ClineProvider
 		McpServerManager.unregisterProvider(this)
 	}
 
+	/** Set by the activation code: opens the chat in the editor area and returns its provider. */
+	public static chatOpener?: () => Promise<ClineProvider | undefined>
+
+	/** The provider behind the chat in the editor area, if it is open (visible or in a background tab). */
+	public static getChatInstance(): ClineProvider | undefined {
+		return findLast(Array.from(this.activeInstances), (instance) => instance.renderContext === "editor")
+	}
+
+	/** The chat in the editor area when it is open; otherwise the visible sidebar. */
 	public static getVisibleInstance(): ClineProvider | undefined {
-		return findLast(Array.from(this.activeInstances), (instance) => instance.view?.visible === true)
+		return (
+			ClineProvider.getChatInstance() ??
+			findLast(Array.from(this.activeInstances), (instance) => instance.view?.visible === true)
+		)
+	}
+
+	public isSidebar(): boolean {
+		return this.renderContext === "sidebar"
+	}
+
+	/** Bring this provider's chat tab to the front (no-op for the sidebar). */
+	public revealChat(): void {
+		if (this.view && "reveal" in this.view) {
+			this.view.reveal(undefined, false)
+		}
+	}
+
+	private static sessionsPushTimer?: ReturnType<typeof setTimeout>
+
+	/** Tell the sessions sidebar what the chat is doing (debounced: token updates arrive in bursts). */
+	public static scheduleSessionsPush(): void {
+		if (ClineProvider.sessionsPushTimer) return
+		ClineProvider.sessionsPushTimer = setTimeout(() => {
+			ClineProvider.sessionsPushTimer = undefined
+			ClineProvider.pushSessionsNow()
+		}, 150)
+	}
+
+	public static pushSessionsNow(): void {
+		const chat = ClineProvider.getChatInstance()
+		const snapshot = buildSessionsSnapshot(!!chat, chat?.getCurrentTask())
+		if (chat?.view && "reveal" in chat.view) {
+			const title = snapshot.current?.title.split("\n")[0].trim().slice(0, 40)
+			chat.view.title = title || "Spot Code"
+		}
+		for (const instance of ClineProvider.activeInstances) {
+			if (instance.renderContext === "sidebar" && instance.isViewLaunched) {
+				void instance.postMessageToWebview({ type: "spotSessions", spotSessions: snapshot })
+			}
+		}
 	}
 
 	public static async getInstance(): Promise<ClineProvider | undefined> {
 		let visibleProvider = ClineProvider.getVisibleInstance()
+
+		// The chat lives in the editor area: open it when it is not there yet.
+		if ((!visibleProvider || visibleProvider.renderContext !== "editor") && ClineProvider.chatOpener) {
+			visibleProvider = (await ClineProvider.chatOpener()) ?? visibleProvider
+		}
+		visibleProvider?.revealChat()
 
 		// If no visible provider, try to show the sidebar view
 		if (!visibleProvider) {
@@ -1833,6 +1907,7 @@ export class ClineProvider
 		this.clineMessagesSeq++
 		state.clineMessagesSeq = this.clineMessagesSeq
 		this.postMessageToWebview({ type: "state", state })
+		if (this.renderContext === "editor") ClineProvider.scheduleSessionsPush()
 	}
 
 	/**

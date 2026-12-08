@@ -1,0 +1,42 @@
+{
+	"title": "Sessions",
+	"manager": "Session manager",
+	"search": "Search sessions",
+	"usage": { "title": "Usage" },
+	"newSession": "New session",
+	"openChat": "Open chat",
+	"chatClosed": "The chat is not open.",
+	"current": "This session",
+	"noCurrent": "No session is open. Start one from the chat.",
+	"status": {
+		"running": "Working",
+		"waiting": "Waiting for you",
+		"idle": "Idle"
+	},
+	"stop": "Stop",
+	"tokens": {
+		"title": "Tokens",
+		"context": "Context",
+		"in": "In",
+		"out": "Out",
+		"cacheReads": "Cache read",
+		"cacheWrites": "Cache write",
+		"cost": "Cost"
+	},
+	"spot": {
+		"level": "Learning level",
+		"TEACH": "Teach",
+		"PARTIAL": "Partial",
+		"DO": "Do"
+	},
+	"all": {
+		"title": "All sessions",
+		"count_one": "{{count}} session",
+		"count_other": "{{count}} sessions",
+		"empty": "No sessions yet."
+	},
+	"delete": "Delete",
+	"confirmDelete": "Delete this session?",
+	"yes": "Delete",
+	"no": "Cancel"
+}

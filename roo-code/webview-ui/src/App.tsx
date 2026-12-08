@@ -9,6 +9,7 @@ import { vscode } from "./utils/vscode"
 import { initializeSourceMaps, exposeSourceMapsForDebugging } from "./utils/sourceMapInitializer"
 import { ExtensionStateContextProvider, useExtensionState } from "./context/ExtensionStateContext"
 import ChatView, { ChatViewRef } from "./components/chat/ChatView"
+import SessionsSidebar from "./components/sessions/SessionsSidebar"
 import HistoryView from "./components/history/HistoryView"
 import SettingsView, { SettingsViewRef } from "./components/settings/SettingsView"
 import WelcomeView from "./components/welcome/WelcomeViewProvider"
@@ -166,6 +167,11 @@ const App = () => {
 	)
 	if (!didHydrateState) {
 		return null
+	}
+
+	// Left panel: sessions, tokens and cost. The chat itself is in the editor area.
+	if (renderContext === "sidebar") {
+		return <SessionsSidebar />
 	}
 
 	// Do not conditionally load ChatView, it's expensive and there's state we

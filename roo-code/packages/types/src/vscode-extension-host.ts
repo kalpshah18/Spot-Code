@@ -16,6 +16,29 @@ import type { OpenAiCodexRateLimitInfo } from "./providers/openai-codex-rate-lim
 import type { SkillMetadata } from "./skills.js"
 import type { WorktreeIncludeStatus } from "./worktree.js"
 
+/** The chat that is open in the editor area, as the sessions sidebar shows it. */
+export interface SpotCurrentSession {
+	taskId: string
+	title: string
+	mode: string
+	/** running = the agent is working; waiting = it needs the engineer; idle = it finished or is paused */
+	status: "running" | "waiting" | "idle"
+	tokensIn: number
+	tokensOut: number
+	cacheReads: number
+	cacheWrites: number
+	totalCost: number
+	contextTokens: number
+	contextWindow: number
+	spot?: { level: "TEACH" | "PARTIAL" | "DO"; reason: string; extras: string[] }
+}
+
+export interface SpotSessionsSnapshot {
+	/** Is the chat tab open in the editor area? */
+	chatOpen: boolean
+	current?: SpotCurrentSession
+}
+
 /**
  * ExtensionMessage
  * Extension -> Webview | CLI
@@ -26,6 +49,7 @@ export interface ExtensionMessage {
 		| "state"
 		| "taskHistoryUpdated"
 		| "taskHistoryItemUpdated"
+		| "spotSessions"
 		| "selectedImages"
 		| "theme"
 		| "workspaceUpdated"
@@ -170,6 +194,8 @@ export interface ExtensionMessage {
 	taskHistory?: HistoryItem[] // For taskHistoryUpdated: full sorted task history
 	/** For taskHistoryItemUpdated: single updated/added history item */
 	taskHistoryItem?: HistoryItem
+	/** For spotSessions: what the sessions sidebar shows about the chat that lives in the editor area */
+	spotSessions?: SpotSessionsSnapshot
 	// Worktree response properties
 	worktrees?: Array<{
 		path: string
@@ -372,6 +398,8 @@ export type EditQueuedMessagePayload = Pick<QueuedMessage, "id" | "text" | "imag
 
 export interface WebviewMessage {
 	type:
+		| "spotSessionsRequest"
+		| "spotSession"
 		| "updateTodoList"
 		| "deleteMultipleTasksWithIds"
 		| "currentApiConfigName"
@@ -568,6 +596,8 @@ export interface WebviewMessage {
 	newSkillModeSlugs?: string[] // For updateSkillModes (new mode restrictions)
 	requestId?: string
 	ids?: string[]
+	/** For spotSession: new | open | stop | openChat | delete (text = task id for open and delete) */
+	spotOp?: "new" | "open" | "stop" | "openChat" | "delete"
 	terminalOperation?: "continue" | "abort"
 	messageTs?: number
 	restoreCheckpoint?: boolean

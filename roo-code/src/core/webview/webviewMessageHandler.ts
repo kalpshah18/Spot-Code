@@ -25,6 +25,7 @@ import { type ApiMessage } from "../task-persistence/apiMessages"
 import { saveTaskMessages } from "../task-persistence"
 
 import { ClineProvider } from "./ClineProvider"
+import { spotLayoutSettings } from "../spot/host"
 import { handleCheckpointRestoreOperation } from "./checkpointRestoreHandler"
 import { generateErrorDiagnostics } from "./diagnosticsHandler"
 import {
@@ -82,6 +83,9 @@ import {
 	handleCreateWorktreeInclude,
 	handleCheckoutBranch,
 } from "./worktree"
+
+// Set once the chat has been opened automatically, so closing the tab is not undone by the next sidebar launch.
+let spotChatAutoOpened = false
 
 export const webviewMessageHandler = async (provider: ClineProvider, message: WebviewMessage) => {
 	// Utility functions provided for concise get/update of global state via contextProxy API.
@@ -525,6 +529,39 @@ export const webviewMessageHandler = async (provider: ClineProvider, message: We
 	}
 
 	switch (message.type) {
+		case "spotSessionsRequest": {
+			ClineProvider.pushSessionsNow()
+			// The chat opens by itself the first time the sessions sidebar appears (not again after the user closes it).
+			if (!spotChatAutoOpened && provider.isSidebar() && spotLayoutSettings().autoOpenChat) {
+				spotChatAutoOpened = true
+				await ClineProvider.getInstance()
+			}
+			break
+		}
+		case "spotSession": {
+			const chat = await ClineProvider.getInstance()
+			if (!chat) break
+			switch (message.spotOp) {
+				case "new":
+					await chat.removeClineFromStack()
+					await chat.refreshWorkspace()
+					await chat.postMessageToWebview({ type: "action", action: "chatButtonClicked" })
+					await chat.postMessageToWebview({ type: "action", action: "focusInput" })
+					break
+				case "open":
+					if (message.text) await chat.showTaskWithId(message.text)
+					break
+				case "delete":
+					if (message.text) await chat.deleteTaskWithId(message.text)
+					break
+				case "stop":
+					await chat.cancelTask()
+					break
+				case "openChat":
+					break
+			}
+			break
+		}
 		case "webviewDidLaunch":
 			// Load custom modes first
 			const customModes = await provider.customModesManager.getCustomModes()
