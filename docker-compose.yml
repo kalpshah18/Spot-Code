@@ -1,0 +1,13 @@
+services:
+  vscode:
+    build: .
+    network_mode: host            # reaches Ollama on 127.0.0.1:11434
+    restart: unless-stopped
+    environment:
+      PASSWORD: ${PASSWORD:?set PASSWORD in .env}
+    command: ["--bind-addr", "127.0.0.1:8480", "--auth", "password", "/workspace"]
+    volumes:
+      - home:/home/coder
+      - ./workspace:/workspace
+volumes:
+  home:
