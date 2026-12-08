@@ -150,6 +150,24 @@
 	--color-vscode-banner-foreground: var(--vscode-banner-foreground);
 }
 
+/* Spot Code brand palette (colorhunt.co/palette/f0efe083d7ea4688bd304b8e). The rest of the UI follows the VS Code theme. */
+:root {
+	--spot-cream: #f0efe0;
+	--spot-cyan: #83d7ea;
+	--spot-blue: #4688bd;
+	--spot-navy: #304b8e;
+	--spot-ring: #a5c0d4;
+	--spot-mark-chevron: var(--spot-navy);
+}
+/* Navy disappears on dark backgrounds, so the mark's chevrons switch to the palette's cyan. */
+body.vscode-dark,
+body.vscode-high-contrast {
+	--spot-mark-chevron: var(--spot-cyan);
+}
+body.vscode-high-contrast-light {
+	--spot-mark-chevron: var(--spot-navy);
+}
+
 @layer base {
 	:root {
 		--background: var(--vscode-editor-background);

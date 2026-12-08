@@ -1,0 +1,5 @@
+# The image needs only these files; everything else (roo-code/node_modules etc.) stays out of the build context.
+*
+!roo-code/bin/spot-code-*.vsix
+!spot-code-settings.json
+!vscode-settings.json

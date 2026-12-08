@@ -1,5 +1,5 @@
 {
-	"greeting": "Bem-vindo ao Roo Code",
+	"greeting": "Bem-vindo ao Spot Code",
 	"task": {
 		"title": "Tarefa",
 		"expand": "Expandir tarefa",
@@ -90,7 +90,7 @@
 	"enqueueMessage": "Adicionar mensagem à fila (será enviada após a conclusão da tarefa atual)",
 	"scrollToBottom": "Rolar para o final do chat",
 	"scrollToLatestCheckpoint": "Rolar para o checkpoint anterior",
-	"about": "Roo Code é uma equipe inteira de desenvolvimento de IA em seu editor.",
+	"about": "Spot Code é uma equipe inteira de desenvolvimento de IA em seu editor.",
 	"docs": "Confira nossa <DocsLink>documentação</DocsLink> para saber mais.",
 	"onboarding": "Sua lista de tarefas neste espaço de trabalho está vazia.",
 	"rooTips": {
@@ -121,7 +121,7 @@
 	"modeSelector": {
 		"title": "Modos",
 		"settings": "Configurações de Modos",
-		"description": "Personas especializadas que adaptam o comportamento do Roo.",
+		"description": "Personas especializadas que adaptam o comportamento do Spot.",
 		"searchPlaceholder": "Pesquisar modos...",
 		"noResults": "Nenhum resultado encontrado"
 	},
@@ -135,7 +135,7 @@
 	"diffError": {
 		"title": "Edição mal-sucedida"
 	},
-	"troubleMessage": "Roo está tendo problemas...",
+	"troubleMessage": "Spot está tendo problemas...",
 	"apiRequest": {
 		"title": "Requisição API",
 		"failed": "Requisição API falhou",
@@ -178,43 +178,43 @@
 		"current": "Atual"
 	},
 	"instructions": {
-		"wantsToFetch": "Roo quer buscar instruções detalhadas para ajudar com a tarefa atual"
+		"wantsToFetch": "Spot quer buscar instruções detalhadas para ajudar com a tarefa atual"
 	},
 	"fileOperations": {
-		"wantsToRead": "Roo quer ler este arquivo",
-		"wantsToReadOutsideWorkspace": "Roo quer ler este arquivo fora do espaço de trabalho",
-		"didRead": "Roo leu este arquivo",
-		"wantsToEdit": "Roo quer editar este arquivo",
-		"wantsToEditOutsideWorkspace": "Roo quer editar este arquivo fora do espaço de trabalho",
-		"wantsToEditProtected": "Roo quer editar um arquivo de configuração protegido",
-		"wantsToCreate": "Roo quer criar um novo arquivo",
-		"wantsToSearchReplace": "Roo quer realizar busca e substituição neste arquivo",
-		"didSearchReplace": "Roo realizou busca e substituição neste arquivo",
-		"wantsToInsert": "Roo quer inserir conteúdo neste arquivo",
-		"wantsToInsertWithLineNumber": "Roo quer inserir conteúdo neste arquivo na linha {{lineNumber}}",
-		"wantsToInsertAtEnd": "Roo quer adicionar conteúdo ao final deste arquivo",
-		"wantsToReadAndXMore": "Roo quer ler este arquivo e mais {{count}}",
-		"wantsToReadMultiple": "Roo deseja ler múltiplos arquivos",
-		"wantsToApplyBatchChanges": "Roo quer aplicar alterações a múltiplos arquivos",
-		"wantsToGenerateImage": "Roo quer gerar uma imagem",
-		"wantsToGenerateImageOutsideWorkspace": "Roo quer gerar uma imagem fora do espaço de trabalho",
-		"wantsToGenerateImageProtected": "Roo quer gerar uma imagem em um local protegido",
-		"didGenerateImage": "Roo gerou uma imagem"
+		"wantsToRead": "Spot quer ler este arquivo",
+		"wantsToReadOutsideWorkspace": "Spot quer ler este arquivo fora do espaço de trabalho",
+		"didRead": "Spot leu este arquivo",
+		"wantsToEdit": "Spot quer editar este arquivo",
+		"wantsToEditOutsideWorkspace": "Spot quer editar este arquivo fora do espaço de trabalho",
+		"wantsToEditProtected": "Spot quer editar um arquivo de configuração protegido",
+		"wantsToCreate": "Spot quer criar um novo arquivo",
+		"wantsToSearchReplace": "Spot quer realizar busca e substituição neste arquivo",
+		"didSearchReplace": "Spot realizou busca e substituição neste arquivo",
+		"wantsToInsert": "Spot quer inserir conteúdo neste arquivo",
+		"wantsToInsertWithLineNumber": "Spot quer inserir conteúdo neste arquivo na linha {{lineNumber}}",
+		"wantsToInsertAtEnd": "Spot quer adicionar conteúdo ao final deste arquivo",
+		"wantsToReadAndXMore": "Spot quer ler este arquivo e mais {{count}}",
+		"wantsToReadMultiple": "Spot deseja ler múltiplos arquivos",
+		"wantsToApplyBatchChanges": "Spot quer aplicar alterações a múltiplos arquivos",
+		"wantsToGenerateImage": "Spot quer gerar uma imagem",
+		"wantsToGenerateImageOutsideWorkspace": "Spot quer gerar uma imagem fora do espaço de trabalho",
+		"wantsToGenerateImageProtected": "Spot quer gerar uma imagem em um local protegido",
+		"didGenerateImage": "Spot gerou uma imagem"
 	},
 	"directoryOperations": {
-		"wantsToViewTopLevel": "Roo quer visualizar os arquivos de nível superior neste diretório",
-		"didViewTopLevel": "Roo visualizou os arquivos de nível superior neste diretório",
-		"wantsToViewRecursive": "Roo quer visualizar recursivamente todos os arquivos neste diretório",
-		"didViewRecursive": "Roo visualizou recursivamente todos os arquivos neste diretório",
-		"wantsToSearch": "Roo quer pesquisar neste diretório por <code>{{regex}}</code>",
-		"didSearch": "Roo pesquisou neste diretório por <code>{{regex}}</code>",
-		"wantsToSearchOutsideWorkspace": "Roo quer pesquisar neste diretório (fora do espaço de trabalho) por <code>{{regex}}</code>",
-		"didSearchOutsideWorkspace": "Roo pesquisou neste diretório (fora do espaço de trabalho) por <code>{{regex}}</code>",
-		"wantsToViewTopLevelOutsideWorkspace": "Roo quer visualizar os arquivos de nível superior neste diretório (fora do espaço de trabalho)",
-		"didViewTopLevelOutsideWorkspace": "Roo visualizou os arquivos de nível superior neste diretório (fora do espaço de trabalho)",
-		"wantsToViewRecursiveOutsideWorkspace": "Roo quer visualizar recursivamente todos os arquivos neste diretório (fora do espaço de trabalho)",
-		"didViewRecursiveOutsideWorkspace": "Roo visualizou recursivamente todos os arquivos neste diretório (fora do espaço de trabalho)",
-		"wantsToViewMultipleDirectories": "Roo quer visualizar vários diretórios"
+		"wantsToViewTopLevel": "Spot quer visualizar os arquivos de nível superior neste diretório",
+		"didViewTopLevel": "Spot visualizou os arquivos de nível superior neste diretório",
+		"wantsToViewRecursive": "Spot quer visualizar recursivamente todos os arquivos neste diretório",
+		"didViewRecursive": "Spot visualizou recursivamente todos os arquivos neste diretório",
+		"wantsToSearch": "Spot quer pesquisar neste diretório por <code>{{regex}}</code>",
+		"didSearch": "Spot pesquisou neste diretório por <code>{{regex}}</code>",
+		"wantsToSearchOutsideWorkspace": "Spot quer pesquisar neste diretório (fora do espaço de trabalho) por <code>{{regex}}</code>",
+		"didSearchOutsideWorkspace": "Spot pesquisou neste diretório (fora do espaço de trabalho) por <code>{{regex}}</code>",
+		"wantsToViewTopLevelOutsideWorkspace": "Spot quer visualizar os arquivos de nível superior neste diretório (fora do espaço de trabalho)",
+		"didViewTopLevelOutsideWorkspace": "Spot visualizou os arquivos de nível superior neste diretório (fora do espaço de trabalho)",
+		"wantsToViewRecursiveOutsideWorkspace": "Spot quer visualizar recursivamente todos os arquivos neste diretório (fora do espaço de trabalho)",
+		"didViewRecursiveOutsideWorkspace": "Spot visualizou recursivamente todos os arquivos neste diretório (fora do espaço de trabalho)",
+		"wantsToViewMultipleDirectories": "Spot quer visualizar vários diretórios"
 	},
 	"commandOutput": "Saída do comando",
 	"commandExecution": {
@@ -236,24 +236,24 @@
 	"response": "Resposta",
 	"arguments": "Argumentos",
 	"text": {
-		"rooSaid": "Roo disse"
+		"rooSaid": "Spot disse"
 	},
 	"feedback": {
 		"youSaid": "Você disse"
 	},
 	"mcp": {
-		"wantsToUseTool": "Roo quer usar uma ferramenta no servidor MCP {{serverName}}",
-		"wantsToAccessResource": "Roo quer acessar um recurso no servidor MCP {{serverName}}"
+		"wantsToUseTool": "Spot quer usar uma ferramenta no servidor MCP {{serverName}}",
+		"wantsToAccessResource": "Spot quer acessar um recurso no servidor MCP {{serverName}}"
 	},
 	"modes": {
-		"wantsToSwitch": "Roo quer mudar para o modo <code>{{mode}}</code>",
-		"wantsToSwitchWithReason": "Roo quer mudar para o modo <code>{{mode}}</code> porque: {{reason}}",
-		"didSwitch": "Roo mudou para o modo <code>{{mode}}</code>",
-		"didSwitchWithReason": "Roo mudou para o modo <code>{{mode}}</code> porque: {{reason}}"
+		"wantsToSwitch": "Spot quer mudar para o modo <code>{{mode}}</code>",
+		"wantsToSwitchWithReason": "Spot quer mudar para o modo <code>{{mode}}</code> porque: {{reason}}",
+		"didSwitch": "Spot mudou para o modo <code>{{mode}}</code>",
+		"didSwitchWithReason": "Spot mudou para o modo <code>{{mode}}</code> porque: {{reason}}"
 	},
 	"subtasks": {
-		"wantsToCreate": "Roo quer criar uma nova subtarefa no modo <code>{{mode}}</code>",
-		"wantsToFinish": "Roo quer finalizar esta subtarefa",
+		"wantsToCreate": "Spot quer criar uma nova subtarefa no modo <code>{{mode}}</code>",
+		"wantsToFinish": "Spot quer finalizar esta subtarefa",
 		"newTaskContent": "Instruções da subtarefa",
 		"completionContent": "Subtarefa concluída",
 		"resultContent": "Resultados da subtarefa",
@@ -262,7 +262,7 @@
 		"goToSubtask": "Ver tarefa"
 	},
 	"questions": {
-		"hasQuestion": "Roo tem uma pergunta"
+		"hasQuestion": "Spot tem uma pergunta"
 	},
 	"taskCompleted": "Tarefa concluída",
 	"modelResponseIncomplete": "Resposta do modelo incompleta",
@@ -278,7 +278,7 @@
 		"copyToClipboard": "Copiar para área de transferência",
 		"copied": "Copiado!",
 		"diagnostics": "Obter informações detalhadas do erro",
-		"proxyProvider": "Parece que você está usando um provedor baseado em proxy. Certifique-se de verificar seus registros e garantir que não está reescrevendo as solicitações do Roo."
+		"proxyProvider": "Parece que você está usando um provedor baseado em proxy. Certifique-se de verificar seus registros e garantir que não está reescrevendo as solicitações do Spot."
 	},
 	"powershell": {
 		"issues": "Parece que você está tendo problemas com o Windows PowerShell, por favor veja este"
@@ -321,8 +321,8 @@
 		}
 	},
 	"skill": {
-		"wantsToLoad": "Roo quer carregar uma habilidade",
-		"didLoad": "Roo carregou uma habilidade"
+		"wantsToLoad": "Spot quer carregar uma habilidade",
+		"didLoad": "Spot carregou uma habilidade"
 	},
 	"followUpSuggest": {
 		"copyToInput": "Copiar para entrada (ou Shift + clique)",
@@ -366,24 +366,24 @@
 	"profileViolationWarning": "O perfil atual não é compatível com as configurações da sua organização",
 	"shellIntegration": {
 		"title": "Aviso de execução de comando",
-		"description": "Seu comando está sendo executado sem a integração de shell do terminal VSCode. Para suprimir este aviso, você pode desativar a integração de shell na seção <strong>Terminal</strong> das <settingsLink>configurações do Roo Code</settingsLink> ou solucionar problemas de integração do terminal VSCode usando o link abaixo.",
+		"description": "Seu comando está sendo executado sem a integração de shell do terminal VSCode. Para suprimir este aviso, você pode desativar a integração de shell na seção <strong>Terminal</strong> das <settingsLink>configurações do Spot Code</settingsLink> ou solucionar problemas de integração do terminal VSCode usando o link abaixo.",
 		"troubleshooting": "Clique aqui para a documentação de integração de shell."
 	},
 	"ask": {
 		"autoApprovedRequestLimitReached": {
 			"title": "Limite de Solicitações Auto-aprovadas Atingido",
-			"description": "Roo atingiu o limite auto-aprovado de {{count}} solicitação(ões) de API. Deseja redefinir a contagem e prosseguir com a tarefa?",
+			"description": "Spot atingiu o limite auto-aprovado de {{count}} solicitação(ões) de API. Deseja redefinir a contagem e prosseguir com a tarefa?",
 			"button": "Redefinir e Continuar"
 		},
 		"autoApprovedCostLimitReached": {
 			"title": "Limite de Custo com Aprovação Automática Atingido",
-			"description": "Roo atingiu o limite de custo com aprovação automática de US${{count}}. Você gostaria de redefinir o custo e prosseguir com a tarefa?",
+			"description": "Spot atingiu o limite de custo com aprovação automática de US${{count}}. Você gostaria de redefinir o custo e prosseguir com a tarefa?",
 			"button": "Redefinir e Continuar"
 		}
 	},
 	"codebaseSearch": {
-		"wantsToSearch": "Roo quer pesquisar na base de código por <code>{{query}}</code>",
-		"wantsToSearchWithPath": "Roo quer pesquisar na base de código por <code>{{query}}</code> em <code>{{path}}</code>",
+		"wantsToSearch": "Spot quer pesquisar na base de código por <code>{{query}}</code>",
+		"wantsToSearchWithPath": "Spot quer pesquisar na base de código por <code>{{query}}</code> em <code>{{path}}</code>",
 		"didSearch_one": "Encontrado 1 resultado",
 		"didSearch_other": "Encontrados {{count}} resultados",
 		"resultTooltip": "Pontuação de similaridade: {{score}} (clique para abrir o arquivo)"
@@ -460,8 +460,8 @@
 		"clickToEdit": "Clique para editar a mensagem"
 	},
 	"slashCommand": {
-		"wantsToRun": "Roo quer executar um comando slash",
-		"didRun": "Roo executou um comando slash"
+		"wantsToRun": "Spot quer executar um comando slash",
+		"didRun": "Spot executou um comando slash"
 	},
 	"todo": {
 		"partial": "{{completed}} de {{total}} tarefas concluídas",
@@ -480,7 +480,7 @@
 		"openMcpSettings": "Abrir Configurações MCP"
 	},
 	"readCommandOutput": {
-		"title": "Roo read command output"
+		"title": "Spot read command output"
 	},
 	"retiredProvider": {
 		"title": "Provedor não é mais suportado",

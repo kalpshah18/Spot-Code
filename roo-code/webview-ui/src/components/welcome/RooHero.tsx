@@ -1,10 +1,18 @@
 import { useState } from "react"
 
+/** The Spot Code mark, drawn inline so its colours follow the brand palette (see index.css --spot-*). */
+export const SpotMark = ({ className }: { className?: string }) => (
+	<svg viewBox="118 165 564 470" className={className} role="img" aria-label="Spot Code logo">
+		<g fill="none" strokeLinecap="round" strokeLinejoin="round">
+			<polyline points="305,225 178,400 305,575" stroke="var(--spot-mark-chevron)" strokeWidth="60" />
+			<polyline points="495,225 622,400 495,575" stroke="var(--spot-mark-chevron)" strokeWidth="60" />
+			<circle cx="400" cy="400" r="125" stroke="var(--spot-ring)" strokeWidth="20" />
+		</g>
+		<circle cx="400" cy="400" r="70" fill="var(--spot-blue)" />
+	</svg>
+)
+
 const RooHero = () => {
-	const [imagesBaseUri] = useState(() => {
-		const w = window as any
-		return w.IMAGES_BASE_URI || ""
-	})
 	const [isHovered, setIsHovered] = useState(false)
 
 	return (
@@ -13,18 +21,9 @@ const RooHero = () => {
 			onMouseEnter={() => setIsHovered(true)}
 			onMouseLeave={() => setIsHovered(false)}>
 			<div
-				style={{
-					backgroundColor: "var(--vscode-foreground)",
-					WebkitMaskImage: `url('${imagesBaseUri}/roo-logo.svg')`,
-					WebkitMaskRepeat: "no-repeat",
-					WebkitMaskSize: "contain",
-					maskImage: `url('${imagesBaseUri}/roo-logo.svg')`,
-					maskRepeat: "no-repeat",
-					maskSize: "contain",
-					animation: isHovered ? "smooth-bounce 1s ease-in-out infinite" : "none",
-				}}
+				style={{ animation: isHovered ? "smooth-bounce 1s ease-in-out infinite" : "none" }}
 				className="z-5 mr-auto translate-y-0 transition-transform duration-500">
-				<img src={imagesBaseUri + "/roo-logo.svg"} alt="Roo logo" className="h-8 opacity-0" />
+				<SpotMark className="h-10" />
 			</div>
 			<div
 				className="w-[200%] -mt-0.25 h-0.5 overflow-hidden opacity-0 group-hover:opacity-70 transition-opacity duration-300"

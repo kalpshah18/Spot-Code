@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="118 118 564 564">
+	<title>Spot Code</title>
+	<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+		<polyline points="305,225 178,400 305,575" stroke="#304B8E" stroke-width="60" />
+		<polyline points="495,225 622,400 495,575" stroke="#304B8E" stroke-width="60" />
+		<circle cx="400" cy="400" r="125" stroke="#A5C0D4" stroke-width="20" />
+	</g>
+	<circle cx="400" cy="400" r="70" fill="#4688BD" />
+</svg>
