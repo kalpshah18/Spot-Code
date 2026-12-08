@@ -1,0 +1,26 @@
+{
+	"name": "@spot-code/mcp-server",
+	"version": "0.1.0",
+	"description": "Spot Code MCP server: the learning engine (teach / guide / do decisions, skill ledger) for any MCP client, starting with Spot Code.",
+	"license": "Apache-2.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/spot-mcp.cjs",
+		"start": "node dist/spot-mcp.cjs",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "1.12.0",
+		"@spot-code/learning-core": "link:../packages/learning-core",
+		"zod": "3.25.76"
+	},
+	"devDependencies": {
+		"@types/node": "20.17.10",
+		"esbuild": "0.25.9",
+		"typescript": "5.8.3",
+		"vitest": "3.2.4"
+	},
+	"packageManager": "pnpm@10.8.1"
+}

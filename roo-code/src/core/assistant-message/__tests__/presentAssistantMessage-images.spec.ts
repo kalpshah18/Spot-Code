@@ -14,6 +14,7 @@ describe("presentAssistantMessage - Image Handling in Native Tool Calling", () =
 		// Create a mock Task with minimal properties needed for testing
 		mockTask = {
 			getEffectiveDisabledTools: (base: string[] | undefined) => base,
+			spotCheckTool: () => undefined,
 			taskId: "test-task-id",
 			instanceId: "test-instance",
 			abort: false,

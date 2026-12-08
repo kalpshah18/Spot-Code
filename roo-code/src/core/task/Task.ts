@@ -128,9 +128,15 @@ import { AutoApprovalHandler, checkAutoApproval } from "../auto-approval"
 import { MessageManager } from "../message-manager"
 import { validateAndFixToolResultIds } from "./validateToolResultIds"
 import { mergeConsecutiveApiMessages } from "./mergeConsecutiveApiMessages"
-import { spotPreflight, type SpotTaskState } from "../spot/spot"
-import { spotDisabledTools, spotPromptSection, spotUserDirective } from "../spot/prompts"
-import { createTaskHost, spotSettings } from "../spot/host"
+import { spotPreflight } from "../spot/hook"
+import {
+	spotDisabledTools,
+	spotPromptSection,
+	spotToolGuard,
+	spotUserDirective,
+	type SpotTaskState,
+} from "../spot/levels"
+import { createTaskHost, readWorkspaceFile, spotSettings, workspaceFingerprint } from "../spot/host"
 
 const MAX_EXPONENTIAL_BACKOFF_SECONDS = 600 // 10 minutes
 const DEFAULT_USAGE_COLLECTION_TIMEOUT_MS = 5000 // 5 seconds
@@ -279,17 +285,22 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	isInitialized = false
 	isPaused: boolean = false
 
-	/** Spot Code learning decision for this task (subtasks follow their root task's decision). */
+	/** Spot Code learning level for this task, decided by the Spot server (subtasks follow their root task). */
 	spot?: SpotTaskState
 
 	getSpotState(): SpotTaskState | undefined {
 		return this.spot ?? this.rootTask?.spot
 	}
 
-	/** The user's disabled tools plus those the Spot learning level takes away (e.g. file edits in TEACH). */
+	/** The user's disabled tools plus those the Spot level takes away (e.g. everything that changes files in TEACH). */
 	getEffectiveDisabledTools(base: string[] | undefined): string[] | undefined {
-		const spot = spotDisabledTools(this.getSpotState()?.decision)
+		const spot = spotDisabledTools(this.getSpotState()?.decision.level)
 		return spot.length ? [...new Set([...(base ?? []), ...spot])] : base
+	}
+
+	/** Spot's check of a tool call before it runs (PARTIAL: the agent may not fill the engineer's stubs). */
+	spotCheckTool(toolName: string, params: Record<string, unknown>): string | undefined {
+		return spotToolGuard(this.getSpotState(), toolName, params, (f) => readWorkspaceFile(this.cwd, f))
 	}
 
 	// API
@@ -1942,27 +1953,27 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			}
 			this.isInitialized = true
 
-			// Spot Code: decide how much of this task the engineer does themselves before the agent starts.
-			// Only for top-level tasks (subtasks follow the root task's decision). If anything in Spot fails,
-			// the task runs normally rather than being blocked.
+			// Spot Code: the Spot server decides how much of this task the engineer does, before the agent starts.
+			// Only top-level tasks; if Spot is unavailable the task runs normally (the hook says so).
 			if (task && !this.parentTaskId && spotSettings().enabled) {
 				const host = createTaskHost(this)
 				if (host) {
 					try {
 						this.spot = await spotPreflight(host, task)
+						if (this.spot) this.spot.startFingerprint = await workspaceFingerprint(this.cwd)
 					} catch (error) {
 						if (this.abort || this.abandoned) throw error
 						host.log(`[spot] learning step skipped: ${(error as Error)?.message ?? String(error)}`)
 						await this.say(
 							"text",
-							"Spot couldn't decide a learning level for this task, so the agent will just do it.",
+							"Spot couldn't decide a learning level for this task, so it runs without one.",
 						)
 					}
 				}
 			}
 
 			const imageBlocks: Anthropic.ImageBlockParam[] = formatResponse.imageBlocks(images)
-			const spotDirective = spotUserDirective(this.spot?.decision)
+			const spotDirective = spotUserDirective(this.spot)
 
 			// Task starting
 			await this.initiateTaskLoop([
@@ -3748,7 +3759,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 				this.api.getModel().id,
 				provider.getSkillsManager(),
 			)
-			return prompt + spotPromptSection(this.getSpotState()?.decision)
+			return prompt + spotPromptSection(this.getSpotState())
 		})()
 	}
 

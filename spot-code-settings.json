@@ -19,7 +19,7 @@
         }
     },
     "globalSettings": {
-        "customInstructions": "Spot Code decides for every task how much of the work I do myself; follow the SPOT LEARNING LEVEL section of the system prompt (TEACH, GUIDE or DO). Whatever the level, keep explanations concise and tied to the actual code in this repo. Before running a long-lived process such as a dev server, check whether one is already running for this project and stop it first; never run a production build into the same output folder while a dev server is using it; after changing something visual, check the result in the browser.",
+        "customInstructions": "Spot Code decides for every task how much of the work I do myself; follow the SPOT LEARNING LEVEL section of the system prompt (TEACH, PARTIAL or DO). Whatever the level, keep explanations concise and tied to the actual code in this repo. Before running a long-lived process such as a dev server, check whether one is already running for this project and stop it first; never run a production build into the same output folder while a dev server is using it; after changing something visual, check the result in the browser.",
         "autoApprovalEnabled": true,
         "alwaysAllowReadOnly": true,
         "alwaysAllowReadOnlyOutsideWorkspace": true,
