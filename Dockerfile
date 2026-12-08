@@ -3,7 +3,7 @@
 FROM codercom/code-server:latest
 USER root
 # The agent needs a ripgrep binary where VS Code would bundle one.
-RUN apt-get update && apt-get install -y --no-install-recommends ripgrep python3 python3-pip python3-venv git \
+RUN apt-get update && apt-get install -y --no-install-recommends ripgrep python3 python3-pip python3-venv git nodejs npm \
  && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /usr/lib/code-server/lib/vscode/node_modules/@vscode/ripgrep/bin \
  && ln -s "$(command -v rg)" /usr/lib/code-server/lib/vscode/node_modules/@vscode/ripgrep/bin/rg
