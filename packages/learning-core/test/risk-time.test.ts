@@ -3,6 +3,7 @@ import {
 	DEFAULT_RULES as R,
 	aiHoursEstimate,
 	assessRisk,
+	editTripwires,
 	isoWeekKey,
 	resolveRules,
 	usableHours,
@@ -21,6 +22,21 @@ describe("risk check", () => {
 	it("tripwires: risky paths and labels make it high on their own", () => {
 		expect(assessRisk({ files: ["src/auth/session.ts"], labels: [], fileStats: [clean("src/auth/session.ts")], ...known }, R).level).toBe("high")
 		expect(assessRisk({ files: ["src/ui/nav.css"], labels: ["Hotfix"], fileStats: [clean("src/ui/nav.css")], ...known }, R).level).toBe("high")
+	})
+
+	it("tripwires match as case-insensitive substrings, not only word starts", () => {
+		const high = (f: string) => assessRisk({ files: [f], labels: [], fileStats: [clean(f)], ...known }, R).level === "high"
+		for (const f of ["src/getAuthToken.ts", "src/StripePaymentService.ts", "src/integrations/openai-codex/oauth.ts", "app/PAYMENTS/Charge.py"])
+			expect(high(f), f).toBe(true)
+		expect(high("src/ui/nav.css")).toBe(false)
+	})
+
+	it("editTripwires checks the files that were actually changed", () => {
+		expect(editTripwires(["src/ui/nav.css", "db/migrations/001_add_col.sql", "lib/LoginForm.tsx"], R)).toEqual([
+			"db/migrations/001_add_col.sql is a schema migration",
+			"lib/LoginForm.tsx is login code",
+		])
+		expect(editTripwires(["README.md"], R)).toEqual([])
 	})
 
 	it("points: public API +2, buggy file +1, low coverage +1, no rollback +1", () => {

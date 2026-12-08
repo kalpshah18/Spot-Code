@@ -106,6 +106,7 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 				if (host) {
 					try {
 						await spotAfterCompletion(host, task.spot)
+							await task.persistSpot().catch(() => {})
 					} catch (error) {
 						if (task.abort || task.abandoned) throw error
 						host.log(`[spot] post-task step skipped: ${(error as Error)?.message ?? String(error)}`)

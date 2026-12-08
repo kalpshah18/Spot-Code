@@ -128,15 +128,24 @@ import { AutoApprovalHandler, checkAutoApproval } from "../auto-approval"
 import { MessageManager } from "../message-manager"
 import { validateAndFixToolResultIds } from "./validateToolResultIds"
 import { mergeConsecutiveApiMessages } from "./mergeConsecutiveApiMessages"
-import { spotPreflight } from "../spot/hook"
+import { SPOT_UNAVAILABLE_MESSAGE, SpotUnavailableError, spotPreflight } from "../spot/hook"
 import {
+	neutralizeSpotTags,
 	spotDisabledTools,
 	spotPromptSection,
 	spotToolGuard,
 	spotUserDirective,
 	type SpotTaskState,
 } from "../spot/levels"
-import { createTaskHost, readWorkspaceFile, spotSettings, workspaceFingerprint } from "../spot/host"
+import {
+	createTaskHost,
+	loadSpotState,
+	readWorkspaceFile,
+	saveSpotState,
+	spotSettings,
+	workspaceChangedFiles,
+	workspaceFingerprint,
+} from "../spot/host"
 
 const MAX_EXPONENTIAL_BACKOFF_SECONDS = 600 // 10 minutes
 const DEFAULT_USAGE_COLLECTION_TIMEOUT_MS = 5000 // 5 seconds
@@ -300,7 +309,22 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 
 	/** Spot's check of a tool call before it runs (PARTIAL: the agent may not fill the engineer's stubs). */
 	spotCheckTool(toolName: string, params: Record<string, unknown>): string | undefined {
-		return spotToolGuard(this.getSpotState(), toolName, params, (f) => readWorkspaceFile(this.cwd, f))
+		const state = this.getSpotState()
+		const stubFilesBefore = state?.stubFiles.length ?? 0
+		const error = spotToolGuard(state, toolName, params, (f) => readWorkspaceFile(this.cwd, f))
+		if (state && state.stubFiles.length !== stubFilesBefore) void this.persistSpot().catch(() => {})
+		return error
+	}
+
+	/** Saves the Spot level with the task, so resuming it from history keeps the restrictions. */
+	async persistSpot(): Promise<void> {
+		if (!this.spot) return
+		try {
+			await saveSpotState(this.globalStoragePath, this.taskId, this.spot)
+		} catch (error) {
+			this.providerRef.deref()?.log(`[spot] could not save the level: ${(error as Error)?.message ?? String(error)}`)
+			throw error
+		}
 	}
 
 	// API
@@ -1954,21 +1978,21 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			this.isInitialized = true
 
 			// Spot Code: the Spot server decides how much of this task the engineer does, before the agent starts.
-			// Only top-level tasks; if Spot is unavailable the task runs normally (the hook says so).
+			// Only top-level tasks. If Spot is enabled but cannot decide, the task does not start (fail closed).
 			if (task && !this.parentTaskId && spotSettings().enabled) {
 				const host = createTaskHost(this)
-				if (host) {
-					try {
-						this.spot = await spotPreflight(host, task)
-						if (this.spot) this.spot.startFingerprint = await workspaceFingerprint(this.cwd)
-					} catch (error) {
-						if (this.abort || this.abandoned) throw error
-						host.log(`[spot] learning step skipped: ${(error as Error)?.message ?? String(error)}`)
-						await this.say(
-							"text",
-							"Spot couldn't decide a learning level for this task, so it runs without one.",
-						)
-					}
+				try {
+					if (!host) throw new SpotUnavailableError("no extension host")
+					this.spot = await spotPreflight(host, task)
+					this.spot.startFingerprint = await workspaceFingerprint(this.cwd)
+					this.spot.startDirty = (await workspaceChangedFiles(this.cwd)) ?? []
+					await this.persistSpot()
+				} catch (error) {
+					if (this.abort || this.abandoned) throw error
+					this.providerRef.deref()?.log(`[spot] cannot decide, task not started: ${(error as Error)?.message ?? String(error)}`)
+					await this.say("error", SPOT_UNAVAILABLE_MESSAGE)
+					await this.abortTask()
+					return
 				}
 			}
 
@@ -1979,7 +2003,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			await this.initiateTaskLoop([
 				{
 					type: "text",
-					text: `<user_message>\n${task}\n</user_message>`,
+					text: `<user_message>\n${neutralizeSpotTags(task ?? "")}\n</user_message>`,
 				},
 				...(spotDirective
 					? [
@@ -2060,6 +2084,18 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			// This is important in case the user deletes messages without resuming
 			// the task first.
 			this.apiConversationHistory = await this.getSavedApiConversationHistory()
+
+			// Spot Code: a resumed task keeps the level it started with. Without a saved level it does not run (fail closed).
+			if (!this.parentTaskId && !this.spot && spotSettings().enabled) {
+				const saved = await loadSpotState(this.globalStoragePath, this.taskId)
+				if (saved) {
+					this.spot = saved
+				} else {
+					await this.say("error", `${SPOT_UNAVAILABLE_MESSAGE} (This task has no saved learning level.)`)
+					await this.abortTask()
+					return
+				}
+			}
 
 			const lastClineMessage = this.clineMessages
 				.slice()
