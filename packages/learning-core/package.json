@@ -7,9 +7,7 @@
 	"main": "src/index.ts",
 	"scripts": {
 		"test": "vitest run",
-		"typecheck": "tsc --noEmit",
-		"show": "tsx scripts/show.ts",
-		"simulate": "tsx scripts/simulate.ts"
+		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@types/node": "20.17.10",

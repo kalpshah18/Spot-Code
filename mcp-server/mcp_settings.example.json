@@ -7,7 +7,9 @@
       ],
       "alwaysAllow": [
         "spot_info",
-        "spot_decide"
+        "spot_decide",
+        "spot_record",
+        "spot_profile"
       ],
       "disabled": false
     }

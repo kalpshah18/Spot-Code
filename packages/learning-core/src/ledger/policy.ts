@@ -1,12 +1,12 @@
-import { DEFAULT_POLICY } from "../policy.js"
+import type { TeamRules } from "../rules.js"
 import type { LedgerPolicy } from "./types.js"
 
 export const DEFAULT_LEDGER_POLICY: LedgerPolicy = {
-	priorMastery: DEFAULT_POLICY.priorMastery,
+	priorMastery: 0.3,
 	priorStrength: 2,
-	initialStabilityDays: 7,
-	minStabilityDays: 1,
-	maxStabilityDays: 180,
+	initialStabilityDays: 90,
+	minStabilityDays: 30,
+	maxStabilityDays: 365,
 	stabilityGrowth: 1,
 	lapseFactor: 0.5,
 	successThreshold: 0.7,
@@ -22,6 +22,19 @@ export const DEFAULT_LEDGER_POLICY: LedgerPolicy = {
 		own_code_tests: 0.8,
 		probe: 1,
 	},
+}
+
+/** Ledger settings that follow the team's rules: the starting score and the half-life of unpractised skills. */
+export function ledgerPolicyFromRules(rules: TeamRules): LedgerPolicy {
+	const p: LedgerPolicy = {
+		...DEFAULT_LEDGER_POLICY,
+		priorMastery: rules.unknownScore,
+		initialStabilityDays: rules.skillHalfLifeDays,
+		minStabilityDays: Math.min(DEFAULT_LEDGER_POLICY.minStabilityDays, rules.skillHalfLifeDays),
+		maxStabilityDays: Math.max(DEFAULT_LEDGER_POLICY.maxStabilityDays, rules.skillHalfLifeDays),
+	}
+	validateLedgerPolicy(p)
+	return p
 }
 
 export function validateLedgerPolicy(p: LedgerPolicy): void {

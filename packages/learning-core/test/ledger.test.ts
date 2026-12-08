@@ -3,16 +3,17 @@ import {
 	DAY_MS,
 	DEFAULT_LEDGER_POLICY as P,
 	applyEvent,
-	decide,
+	decideTree,
+	DEFAULT_RULES,
+	assessRisk,
 	dueReprobes,
 	emptyLedger,
-	engineInputs,
+	skillFacts,
 	replay,
 	snapshot,
 	timeline,
 	type LedgerEvent,
 } from "../src/index.js"
-import { baseInput } from "./fixtures.js"
 
 const T0 = Date.UTC(2026, 0, 5)
 let n = 0
@@ -23,7 +24,7 @@ describe("ledger", () => {
 	it("an unseen concept has no snapshot and is left out of engine inputs (engine treats it as unknown)", () => {
 		const s = emptyLedger()
 		expect(snapshot(s, "sql-joins", T0)).toBeUndefined()
-		expect(engineInputs(s, [{ concept: "sql-joins", weight: 1, teamRelevance: 1 }], T0).skills).toEqual({})
+		expect(skillFacts(s, [{ skill: "sql-joins", central: true }], T0).skills).toEqual([{ skill: "sql-joins", central: true }])
 	})
 
 	it("estimates mastery as a weighted average with a weak prior", () => {
@@ -77,7 +78,7 @@ describe("ledger", () => {
 		const weak = [1, 2, 3].map((i) => probe("weak", T0 + i, false))
 		const s = replay([...learned, ...weak])
 		expect(dueReprobes(s, T0 + DAY_MS)).toEqual([])
-		const due = dueReprobes(s, T0 + 10 * DAY_MS)
+		const due = dueReprobes(s, T0 + 0.8 * P.initialStabilityDays * DAY_MS)
 		expect(due.map((d) => d.concept)).toEqual(["known"])
 		expect(due[0]!.retention).toBeLessThan(P.reprobeRetention)
 	})
@@ -96,20 +97,18 @@ describe("ledger", () => {
 		expect(() => replay([ev({ kind: "hint", concept: "c", at: T0, rungsUsed: 5, maxRungs: 3, solved: true })])).toThrow(RangeError)
 	})
 
-	it("gives the engine the mode last used on the task's main concept", () => {
+	it("gives the tree the level last used on the task's weakest central skill", () => {
 		const s = replay([ev({ kind: "delegated", concept: "main", at: T0 }), ev({ kind: "prediction", concept: "side", at: T0, correct: true, mode: "TEACH" })])
-		const inputs = engineInputs(s, [
-			{ concept: "side", weight: 0.3, teamRelevance: 1 },
-			{ concept: "main", weight: 0.7, teamRelevance: 1 },
-		], T0)
-		expect(inputs.previousMode).toBe("DO")
+		const facts = skillFacts(s, [{ skill: "side", central: false }, { skill: "main", central: true }], T0)
+		expect(facts.previousLevel).toBe("DO")
+		// A skill with only AI-done work has no score: the engineer has shown nothing yet.
+		expect(facts.skills.find((k) => k.skill === "main")!.score).toBeUndefined()
+		expect(facts.skills.find((k) => k.skill === "side")!.score).toBeGreaterThan(0)
 	})
 
-	it("records when a concept was last probed and passes it to the engine", () => {
+	it("passes the days since the last quiz to the tree", () => {
 		const s = replay([probe("c", T0, true), ev({ kind: "hint", concept: "c", at: T0 + DAY_MS, rungsUsed: 0, maxRungs: 3, solved: true })])
-		expect(snapshot(s, "c", T0 + 3 * DAY_MS)!.daysSinceProbe).toBeCloseTo(3, 6)
-		expect(engineInputs(s, [{ concept: "c", weight: 1, teamRelevance: 1 }], T0 + 3 * DAY_MS).skills.c!.daysSinceProbe).toBeCloseTo(3, 6)
-		expect(snapshot(replay([ev({ kind: "delegated", concept: "d", at: T0 })]), "d", T0)!.daysSinceProbe).toBeUndefined()
+		expect(skillFacts(s, [{ skill: "c", central: true }], T0 + 3 * DAY_MS).skills[0]!.daysSinceQuiz).toBeCloseTo(3, 6)
 	})
 
 	it("timeline records mastery after each event: the data behind a growth chart", () => {
@@ -120,28 +119,30 @@ describe("ledger", () => {
 	})
 })
 
-describe("ledger + engine", () => {
-	const concepts = [{ concept: "sql-joins", weight: 1, teamRelevance: 0.9 }]
+describe("ledger + tree", () => {
+	const lowRisk = assessRisk({ files: ["reports/sales.sql"], labels: [], fileStats: [{ path: "reports/sales.sql", bugFixCommits: 0, hasTests: true }], publicApiChange: false, canRollBack: true }, DEFAULT_RULES)
+	const tags = [{ skill: "sql", central: true }]
+	const decideAt = (events: LedgerEvent[], now: number) =>
+		decideTree({ taskId: "t", ...skillFacts(replay(events), tags, now), aiHours: 3, usableHours: 20, budgetHoursLeft: 8, risk: lowRisk }, DEFAULT_RULES)
 
-	it("a well-evidenced skill needs no probe; after weeks without practice the engine asks to probe again", () => {
-		const s = replay([1, 2, 3, 4, 5, 6].map((i) => probe("sql-joins", T0 + i, true)))
-		const fresh = decide({ ...baseInput({ concepts }), ...engineInputs(s, concepts, T0 + DAY_MS) })
-		const faded = decide({ ...baseInput({ concepts }), ...engineInputs(s, concepts, T0 + 60 * DAY_MS) })
-		expect(fresh.modifiers).not.toContain("PROBE_FIRST")
-		expect(faded.modifiers).toContain("PROBE_FIRST")
+	it("no data on the skill: quiz first", () => {
+		expect(decideAt([], T0).extras).toContain("QUIZ_FIRST")
 	})
 
-	it("repeated delegation raises the learning value the engine sees, and never lowers how much it teaches", () => {
-		const learned = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => probe("sql-joins", T0 + i, true))
-		const delegated = [1, 2, 3, 4].map((i) => ev({ kind: "delegated", concept: "sql-joins", at: T0 + 100 + i }))
-		const before = replay(learned)
-		const after = replay([...learned, ...delegated])
-		const now = T0 + DAY_MS
-		const strip = (x: ReturnType<typeof engineInputs>) => ({ skills: x.skills }) // compare without hysteresis
-		const d0 = decide({ ...baseInput({ concepts }), ...strip(engineInputs(before, concepts, now)) })
-		const d1 = decide({ ...baseInput({ concepts }), ...strip(engineInputs(after, concepts, now)) })
-		expect(d1.learningValue).toBeGreaterThan(d0.learningValue)
-		const rank = { TEACH: 2, GUIDE: 1, DO: 0 }
-		expect(rank[d1.mode]).toBeGreaterThanOrEqual(rank[d0.mode])
+	it("change 2: AI-done work never refreshes a fading skill", () => {
+		const learned = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => probe("sql", T0 + i, true))
+		const later = T0 + 2 * P.initialStabilityDays * DAY_MS
+		const delegatedSince = [10, 30, 60, 120].map((d) => ev({ kind: "delegated", concept: "sql", at: T0 + d * DAY_MS }))
+		const a = snapshot(replay(learned), "sql", later)!
+		const b = snapshot(replay([...learned, ...delegatedSince]), "sql", later)!
+		expect(b.mastery).toBeCloseTo(a.mastery, 10)
+		expect(b.retention).toBeCloseTo(a.retention, 10)
+		expect(b.retention).toBeLessThan(0.3)
+	})
+
+	it("a mastered skill that fades without practice drops back from Do", () => {
+		const learned = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => probe("sql", T0 + i, true))
+		expect(decideAt(learned, T0 + DAY_MS).level).toBe("DO")
+		expect(decideAt(learned, T0 + 3 * P.initialStabilityDays * DAY_MS).level).not.toBe("DO")
 	})
 })

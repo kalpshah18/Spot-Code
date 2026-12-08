@@ -1,4 +1,5 @@
-import type { ConceptId, ConceptSkill, Mode, TaskConcept } from "../types.js"
+import type { SkillFact } from "../tree.js"
+import type { ConceptId, Level } from "../types.js"
 import { DEFAULT_LEDGER_POLICY } from "./policy.js"
 import {
 	PRACTICE_KINDS,
@@ -155,29 +156,30 @@ export function snapshot(
 }
 
 /**
- * The ledger's part of a DecisionInput: skills for the task's concepts (concepts never seen are left out, so the
- * engine treats them as unknown) and the mode last used on the task's main concept.
+ * Skill facts for the decision tree. A skill with no evidence from the engineer has no score (the tree quizzes first).
+ * Scores fade from the engineer's last practice only: tasks the AI did ("delegated") never refresh them.
  */
-export function engineInputs(
+export function skillFacts(
 	state: LedgerState,
-	concepts: readonly TaskConcept[],
+	tags: readonly { skill: ConceptId; central: boolean }[],
 	now: number,
 	p: LedgerPolicy = DEFAULT_LEDGER_POLICY,
-): { skills: Record<ConceptId, ConceptSkill>; previousMode?: Mode } {
-	const skills: Record<ConceptId, ConceptSkill> = {}
-	for (const tc of concepts) {
-		const s = snapshot(state, tc.concept, now, p)
-		if (s)
-			skills[tc.concept] = {
-				mastery: s.mastery,
-				evidence: s.evidence,
-				delegationStreak: s.delegationStreak,
-				...(s.daysSinceProbe !== undefined ? { daysSinceProbe: s.daysSinceProbe } : {}),
-			}
-	}
-	const main = [...concepts].sort((a, b) => b.weight - a.weight || a.concept.localeCompare(b.concept))[0]
-	const previousMode = main ? state.concepts[main.concept]?.lastMode : undefined
-	return previousMode ? { skills, previousMode } : { skills }
+): { skills: SkillFact[]; previousLevel?: Level } {
+	const skills: SkillFact[] = tags.map(({ skill, central }) => {
+		const s = snapshot(state, skill, now, p)
+		return {
+			skill,
+			central,
+			...(s && s.observations > 0 ? { score: s.mastery } : {}),
+			...(s?.daysSinceProbe !== undefined ? { daysSinceQuiz: s.daysSinceProbe } : {}),
+		}
+	})
+	const centralTags = tags.filter((t) => t.central)
+	const lowest = [...(centralTags.length ? centralTags : tags)]
+		.map((t) => ({ t, score: skills.find((k) => k.skill === t.skill)?.score ?? p.priorMastery }))
+		.sort((a, b) => a.score - b.score || a.t.skill.localeCompare(b.t.skill))[0]
+	const previousLevel = lowest ? state.concepts[lowest.t.skill]?.lastMode : undefined
+	return previousLevel ? { skills, previousLevel } : { skills }
 }
 
 /** Concepts the engineer once knew whose evidence has faded enough to check again, most faded first. */

@@ -1,4 +1,4 @@
-import type { ConceptId, Mode } from "../types.js"
+import type { ConceptId, Level } from "../types.js"
 
 /**
  * Something the engineer was observed doing. The ledger is a log of these; every skill number is derived from it.
@@ -19,8 +19,8 @@ interface Base {
 	concept: ConceptId
 	at: number
 	taskId?: string
-	/** Mode the task ran in, used to avoid flip-flopping between tasks on the same concept. */
-	mode?: Mode
+	/** Level the task ran at, used to avoid flip-flopping between tasks on the same skill. */
+	mode?: Level
 }
 
 export type EventKind = LedgerEvent["kind"]
@@ -45,7 +45,7 @@ export interface ConceptState {
 	observations: number
 	/** Time of the last probe, so the engine does not quiz the same concept again too soon. */
 	lastProbeAt: number | null
-	lastMode?: Mode
+	lastMode?: Level
 }
 
 export interface LedgerState {
@@ -84,5 +84,5 @@ export interface ConceptSnapshot {
 	stabilityDays: number
 	observations: number
 	daysSinceProbe?: number
-	lastMode?: Mode
+	lastMode?: Level
 }
