@@ -4,7 +4,7 @@ import { DEFAULT_SKILLS } from "@spot-code/learning-core"
 import { z } from "zod"
 
 import { loadRules } from "./repo.js"
-import { decideTask, profile, recordOutcome } from "./spot.js"
+import { checkEdits, decideTask, profile, recordOutcome } from "./spot.js"
 
 export const SERVER_NAME = "spot"
 export const SERVER_VERSION = "0.3.0"
@@ -14,8 +14,13 @@ const num = () => z.coerce.number().refine(Number.isFinite, "must be a number")
 const bool = () => z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")])
 const SKILL_LIST = DEFAULT_SKILLS.map((s) => s.id).join(", ")
 
+// The JSON is always the last content block, on its own. The summary line (which quotes file names from the repository)
+// is a separate block before it, so nothing in it can be mistaken for part of the JSON.
 const json = (value: unknown, lead?: string) => ({
-	content: [{ type: "text" as const, text: (lead ? lead + "\n\n" : "") + JSON.stringify(value, null, 2) }],
+	content: [
+		...(lead ? [{ type: "text" as const, text: lead }] : []),
+		{ type: "text" as const, text: JSON.stringify(value, null, 2) },
+	],
 })
 const failure = (e: unknown) => ({ isError: true, content: [{ type: "text" as const, text: (e as Error).message }] })
 
@@ -39,7 +44,7 @@ export function createSpotServer(): McpServer {
 					name: SERVER_NAME,
 					version: SERVER_VERSION,
 					status: "ok",
-					tools: ["spot_info", "spot_decide", "spot_record", "spot_profile"],
+					tools: ["spot_info", "spot_decide", "spot_record", "spot_profile", "spot_check_edits"],
 					rules: source,
 					skills: rules.skills,
 				})
@@ -123,6 +128,19 @@ export function createSpotServer(): McpServer {
 		async (args) => {
 			try {
 				return json(recordOutcome(args))
+			} catch (e) {
+				return failure(e)
+			}
+		},
+	)
+
+	server.tool(
+		"spot_check_edits",
+		"Check the files a task actually changed against the team's tripwires (payments, auth, migrations, ...). Read-only. Spot Code calls it when a task ends, because the risk check before the task only knows the files that were predicted.",
+		{ repoPath: z.string().optional(), files: z.array(z.string()).max(500) },
+		async (args) => {
+			try {
+				return json(checkEdits(args))
 			} catch (e) {
 				return failure(e)
 			}

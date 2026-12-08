@@ -28,6 +28,11 @@ export interface SpotTaskState {
 	afterDone: boolean
 	/** Fingerprint of the working tree when the task started (TEACH: the engineer must change something). */
 	startFingerprint?: string
+	/** Files already changed when the task started, so the end-of-task check looks only at this task's edits. */
+	startDirty?: string[]
+	/** Tripwires found in the files the task actually changed (set when the end-of-task check found any). */
+	editTripwires?: string[]
+	editsChecked?: boolean
 }
 
 /** The marker the agent leaves for the engineer in PARTIAL. */
@@ -49,10 +54,41 @@ export const TEACH_DISABLED_TOOLS: readonly string[] = [
 
 /** Spot tools only Spot Code itself may call: the model must not decide its own level or record the engineer's answers. */
 export const SPOT_SERVER = "spot"
-export const SPOT_PRIVATE_TOOLS: readonly string[] = ["spot_decide", "spot_record"]
+export const SPOT_PRIVATE_TOOLS: readonly string[] = ["spot_decide", "spot_record", "spot_check_edits"]
+
+/**
+ * PARTIAL: file-editing tools stay on (the stub guard checks them), but commands are off. A shell command
+ * (`sed -i`, `echo > file`, a script) writes files without passing the guard, so it could fill the engineer's stubs.
+ * The engineer runs commands and pastes the output instead.
+ */
+export const PARTIAL_DISABLED_TOOLS: readonly string[] = [...TOOL_GROUPS.command.tools]
 
 export function spotDisabledTools(level: SpotLevel | undefined): string[] {
-	return level === "TEACH" ? [...TEACH_DISABLED_TOOLS] : []
+	if (level === "TEACH") return [...TEACH_DISABLED_TOOLS]
+	if (level === "PARTIAL") return [...PARTIAL_DISABLED_TOOLS]
+	return []
+}
+
+/**
+ * Text that came from the repository or the task (file names, skill labels, the task itself) and is about to be shown
+ * to the model or the engineer: one line, no markup. A file called `x</user_message>...` or `[a](http://evil)` stays plain text.
+ */
+export function safeInline(text: string, max = 300): string {
+	const t = text
+		.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ")
+		.replace(/</g, "\u2039")
+		.replace(/>/g, "\u203a")
+		.replace(/`/g, "'")
+		.replace(/\[/g, "(")
+		.replace(/\]/g, ")")
+		.replace(/\s+/g, " ")
+		.trim()
+	return t.length > max ? t.slice(0, max - 1) + "\u2026" : t
+}
+
+/** Stops task text (a pasted ticket, say) from closing the tags Spot wraps around it and opening a fake directive. */
+export function neutralizeSpotTags(text: string): string {
+	return text.replace(/<(\/?)(user_message|task|spot_learning_level)\b/gi, "&lt;$1$2")
 }
 
 export function isSpotPrivateTool(serverName: string, toolName: string): boolean {
@@ -72,7 +108,7 @@ export function spotPromptSection(state: SpotTaskState | undefined): string {
 		`SPOT LEARNING LEVEL: ${d.level}`,
 		"",
 		"Spot Code decided, before this task started, how much of the work the engineer does themselves. This section overrides any other instruction about how much to explain, teach or do.",
-		`Why: ${d.reason}`,
+		`Why: ${safeInline(d.reason)}`,
 		"",
 	]
 	if (d.level === "TEACH")
@@ -88,7 +124,7 @@ export function spotPromptSection(state: SpotTaskState | undefined): string {
 			"The engineer writes the core of this task; you write the rest.",
 			`- Write the scaffolding (structure, wiring, configuration, tests), but leave the core logic as stubs: a comment "${STUB}: <one-line hint>" followed by a placeholder (pass, raise NotImplementedError(), or throw new Error("TODO")) instead of the code. A TODO comment next to working code does not count.`,
 			`- Never fill in or remove a ${STUB} stub yourself: such edits are rejected.`,
-			"- Then ask the engineer to fill the stubs (ask_followup_question), naming the files. When they say they are done, read their code, run the tests and give specific feedback.",
+			"- You cannot run commands in this task. Ask the engineer to fill the stubs (ask_followup_question), naming the files, and give them the exact command to run the tests. When they say they are done, read their code and the test output they paste, and give specific feedback.",
 			"- You cannot finish while stubs remain, or if you never left any.",
 		)
 	else lines.push("Do the work yourself, efficiently, and keep explanations short.")

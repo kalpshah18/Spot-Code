@@ -46,7 +46,7 @@ const bold = (s) => `\x1b[1m${s}\x1b[0m`
 const dim = (s) => `\x1b[2m${s}\x1b[0m`
 const color = { TEACH: "\x1b[32m", PARTIAL: "\x1b[33m", DO: "\x1b[36m" }
 const body = (r) => {
-	const t = r.content[0].text
+	const t = r.content.at(-1).text
 	if (r.isError) throw new Error(t)
 	return JSON.parse(t.slice(t.indexOf("{")))
 }

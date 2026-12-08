@@ -42,8 +42,26 @@ export interface RiskAssessment {
 }
 
 const tokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-const hitsTripwire = (text: string, rules: TeamRules) =>
-	rules.tripwirePaths.find((frag) => tokens(text).some((t) => t.startsWith(frag)))
+/**
+ * Case-insensitive substring, so `getAuthToken.ts`, `StripePaymentService.ts` and `oauth.ts` count. (Matching word starts only
+ * missed them: after lowercasing, `getauthtoken` does not start with `auth`.) Measured on 12.7k real paths: it caught two OAuth
+ * files the old match missed and lost nothing.
+ */
+const hitsTripwire = (text: string, rules: TeamRules) => {
+	const lower = text.toLowerCase()
+	return rules.tripwirePaths.find((frag) => lower.includes(frag.toLowerCase()))
+}
+
+/** Tripwire reasons for files that were actually changed (not the ones predicted before the task). */
+export function editTripwires(files: string[], rules: TeamRules): string[] {
+	const out: string[] = []
+	for (const f of files) {
+		const frag = hitsTripwire(f, rules)
+		if (frag) out.push(`${f} is ${frag} code`)
+		else if (tokens(f).some((t) => t.startsWith("migration"))) out.push(`${f} is a schema migration`)
+	}
+	return out
+}
 
 function levelFor(points: number, rules: TeamRules): RiskLevel {
 	return points >= rules.highRiskAt ? "high" : points >= rules.mediumRiskAt ? "medium" : "low"

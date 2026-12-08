@@ -39,7 +39,7 @@ async function client() {
 }
 
 const body = (r: any) => {
-	const t: string = r.content[0].text
+	const t: string = r.content.at(-1).text
 	return JSON.parse(t.slice(t.indexOf("{")))
 }
 
@@ -50,12 +50,30 @@ beforeEach(() => {
 })
 
 describe("spot MCP server", () => {
-	it("lists its four tools", async () => {
+	it("lists its five tools", async () => {
 		const c = await client()
-		expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["spot_decide", "spot_info", "spot_profile", "spot_record"])
+		expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["spot_check_edits", "spot_decide", "spot_info", "spot_profile", "spot_record"])
 		const info = body(await c.callTool({ name: "spot_info", arguments: { repoPath: repo } }))
 		expect(info).toMatchObject({ status: "ok", version: SERVER_VERSION, rules: "defaults" })
 		expect(info.skills.map((s: any) => s.id)).toContain("sql-queries")
+	})
+
+	it("the JSON is the last content block, after a separate summary line", async () => {
+		const c = await client()
+		const r: any = await c.callTool({
+			name: "spot_decide",
+			arguments: { repoPath: repo, task: { description: "x", skills: [{ skill: "sql-queries" }], files: ["payments/refund{1}.py"] } },
+		})
+		expect(r.content.length).toBe(2)
+		expect(r.content[0].text).toContain("{1}")
+		expect(() => JSON.parse(r.content.at(-1).text)).not.toThrow()
+	})
+
+	it("spot_check_edits reports tripwires in the files that really changed", async () => {
+		const c = await client()
+		const r = body(await c.callTool({ name: "spot_check_edits", arguments: { repoPath: repo, files: ["ui/nav.css", "src/LoginForm.tsx"] } }))
+		expect(r.tripwires).toEqual(["src/LoginForm.tsx is login code"])
+		expect(body(await c.callTool({ name: "spot_check_edits", arguments: { repoPath: repo, files: ["README.md"] } })).tripwires).toEqual([])
 	})
 
 	it("no data: quiz first; a wrong answer leads to TEACH; the budget is charged once, when the outcome is recorded", async () => {
@@ -147,7 +165,7 @@ describe("spot MCP server", () => {
 			arguments: { task: { description: "x", skills: [{ skill: "git" }], deadline: "next tuesday-ish" } },
 		})
 		expect(r.isError).toBe(true)
-		expect(r.content[0].text).toMatch(/not a date/)
+		expect(r.content.at(-1).text).toMatch(/not a date/)
 	})
 
 	it("profile shows scores with their evidence, and the budget", async () => {

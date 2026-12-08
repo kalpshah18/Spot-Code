@@ -12,7 +12,8 @@
       "disabled": false,
       "disabledTools": [
         "spot_decide",
-        "spot_record"
+        "spot_record",
+        "spot_check_edits"
       ]
     }
   }

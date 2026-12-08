@@ -7,9 +7,10 @@ import { promisify } from "util"
 import * as vscode from "vscode"
 
 import { Package } from "../../shared/package"
+import { getTaskDirectoryPath } from "../../utils/storage"
 import type { Task } from "../task/Task"
 import type { SpotHost } from "./hook"
-import { SPOT_SERVER } from "./levels"
+import { SPOT_SERVER, type SpotTaskState } from "./levels"
 
 const run = promisify(execFile)
 
@@ -19,6 +20,10 @@ export function spotSettings() {
 		enabled: config.get<boolean>("learning.enabled", true),
 		engineer: config.get<string>("learning.engineer", "me") || "me",
 	}
+}
+
+export function spotLayoutSettings() {
+	return { autoOpenChat: vscode.workspace.getConfiguration(Package.name).get<boolean>("layout.autoOpenChat", true) }
 }
 
 async function listWorkspaceFiles(cwd: string): Promise<string[]> {
@@ -73,6 +78,26 @@ export async function workspaceFingerprint(cwd: string): Promise<string> {
 	return hash.digest("hex")
 }
 
+/** Paths git reports as changed or untracked right now (relative); undefined outside a git repository. */
+export async function workspaceChangedFiles(cwd: string): Promise<string[] | undefined> {
+	try {
+		const { stdout } = await run("git", ["-C", cwd, "status", "--porcelain=v1", "-uall", "-z"], {
+			maxBuffer: 32 * 1024 * 1024,
+			timeout: 15_000,
+		})
+		const out: string[] = []
+		const parts = stdout.split("\0").filter(Boolean)
+		for (let i = 0; i < parts.length; i++) {
+			const code = parts[i]!.slice(0, 2)
+			out.push(parts[i]!.slice(3))
+			if (code.includes("R") || code.includes("C")) i++ // the next entry is the original name
+		}
+		return out
+	} catch {
+		return undefined
+	}
+}
+
 /** Reads a workspace file for the PARTIAL stub checks; undefined if it doesn't exist. */
 export function readWorkspaceFile(cwd: string, file: string): string | undefined {
 	try {
@@ -109,9 +134,29 @@ export function createTaskHost(task: Task): SpotHost | undefined {
 			return text
 		},
 		listFiles: () => listWorkspaceFiles(task.cwd),
+		changedFiles: () => workspaceChangedFiles(task.cwd),
 		cwd: task.cwd,
 		taskId: task.taskId,
 		engineer: spotSettings().engineer,
 		log: (m) => provider.log(m),
+	}
+}
+
+const SPOT_STATE_FILE = "spot-state.json"
+
+/** The level is saved with the task, so resuming a task from history keeps its restrictions. */
+export async function saveSpotState(globalStoragePath: string, taskId: string, state: SpotTaskState): Promise<void> {
+	const dir = await getTaskDirectoryPath(globalStoragePath, taskId)
+	await fs.promises.writeFile(path.join(dir, SPOT_STATE_FILE), JSON.stringify(state), "utf8")
+}
+
+/** undefined if the task has no saved level, or the file is unreadable or has no valid level. */
+export async function loadSpotState(globalStoragePath: string, taskId: string): Promise<SpotTaskState | undefined> {
+	try {
+		const dir = await getTaskDirectoryPath(globalStoragePath, taskId)
+		const state = JSON.parse(await fs.promises.readFile(path.join(dir, SPOT_STATE_FILE), "utf8")) as SpotTaskState
+		return ["TEACH", "PARTIAL", "DO"].includes(state?.decision?.level) && Array.isArray(state.stubFiles) ? state : undefined
+	} catch {
+		return undefined
 	}
 }

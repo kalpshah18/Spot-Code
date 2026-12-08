@@ -1,6 +1,7 @@
 // What the tools do, independent of MCP: decide a task, record its outcome, show an engineer's profile.
 import {
 	aiHoursEstimate,
+	editTripwires,
 	assessRisk,
 	decideTree,
 	isoWeekKey,
@@ -223,4 +224,10 @@ export function profile(params: { engineer?: string; repoPath?: string }, now = 
 			.slice(-5)
 			.map((d) => ({ taskId: d.taskId, level: d.level, reason: d.reason, outcomeRecorded: d.outcomeRecordedAt !== undefined })),
 	}
+}
+
+/** The tripwires hit by files that were actually changed, using the team's rules. Read-only. */
+export function checkEdits(params: { repoPath?: string; files: string[] }) {
+	const { rules } = loadRules(params.repoPath)
+	return { tripwires: editTripwires(params.files.slice(0, 500), rules) }
 }
