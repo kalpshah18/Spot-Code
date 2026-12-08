@@ -3,7 +3,7 @@ import * as fs from "fs"
 import * as os from "os"
 import * as path from "path"
 
-import type { Extra, LedgerEvent, Level, SkillId } from "@spot-code/learning-core"
+import { INITIAL_PACE, type Extra, type LedgerEvent, type Level, type PaceState, type SkillId } from "@spot-code/learning-core"
 
 export interface DecisionRecord {
 	at: number
@@ -15,6 +15,9 @@ export interface DecisionRecord {
 	decidingSkill: SkillId
 	centralSkills: SkillId[]
 	extraLearningHours: number
+	/** Hours if the AI did it, and the engineer's pace used for extraLearningHours (older records lack both). */
+	aiHours?: number
+	pace?: number
 	/** Set when the outcome was recorded (and the budget charged), so it happens once. */
 	outcomeRecordedAt?: number
 	/** The engineer's explain-back, in their words. */
@@ -98,6 +101,23 @@ export class EngineerStore {
 		all[idx] = { ...d, outcomeRecordedAt: at, ...(explanation ? { explanation } : {}) }
 		this.writeJsonl("decisions.jsonl", all)
 		return d
+	}
+
+	/** How fast this engineer learns compared with the estimate; 1 until finished tasks say otherwise. */
+	pace(): PaceState {
+		try {
+			const p = JSON.parse(fs.readFileSync(this.file("pace.json"), "utf8"))
+			if (typeof p?.pace === "number" && p.pace > 0)
+				return { pace: p.pace, observations: typeof p.observations === "number" ? p.observations : 0, updatedAt: typeof p.updatedAt === "number" ? p.updatedAt : null }
+		} catch {
+			// no file yet, or unreadable: start from typical
+		}
+		return { ...INITIAL_PACE }
+	}
+
+	setPace(state: PaceState) {
+		fs.mkdirSync(this.dir, { recursive: true })
+		fs.writeFileSync(this.file("pace.json"), JSON.stringify(state, null, 2), "utf8")
 	}
 
 	spentHours(week: string): number {

@@ -9,12 +9,25 @@ Spot Code's learning engine as an [MCP](https://modelcontextprotocol.io) server.
 | Tool | What it does |
 |---|---|
 | `spot_decide` | Teach / Partial / Do for a task (the routing tree in `../packages/learning-core/src/tree.ts`), with a one-line reason, every step, hours, risk breakdown and what would change it. The model supplies the description, 1-3 skills from the team's list, files, deadline and estimate; the server computes risk (paths, labels, git history, tests, coverage), skill scores, usable time and budget. |
-| `spot_record` | What the engineer showed: quiz and check answers, hints, explain-back score, own tests. `taskCompleted: true` charges the learning budget once and records AI-done work for Do tasks. |
-| `spot_profile` | Skill scores with the number of observations behind them, this week's budget, recent decisions. |
+| `spot_record` | What the engineer showed: quiz and check answers, hints, explain-back score, own tests. `taskCompleted: true` charges the learning budget once, records AI-done work for Do tasks, and updates the engineer's learning pace (below). |
+| `spot_profile` | Skill scores with the number of observations behind them, this week's budget, learning pace, recent decisions. |
 | `spot_info` | Status and version. |
 
 Data is local, one folder per engineer under `$SPOT_DATA_DIR` (default `~/.spot-code`). Team rules: `.spot/rules.json`
 in the repository, merged over the defaults in `../packages/learning-core/src/rules.ts`.
+
+## Learning pace
+
+The Teach / Partial hours assume a typical engineer. Each engineer has a pace (1 = typical, 1.5 = learning takes half as
+long again), kept in `pace.json` in their data folder and passed to the routing tree, so their extra learning hours (and
+so what fits the deadline and budget) match how they actually work.
+
+When a Teach or Partial task is completed for the first time, the server compares the learning it took with the
+estimate at pace 1 and moves the pace 20% of the way towards it (`pace = 0.8·pace + 0.2·observed`, kept in
+[0.5, 2]). The learning it took is `learningHours` if the client sends it; otherwise it is timed: working hours from
+the decision to completion × the usable fraction − the AI's hours. Tasks with under 0.25h of estimated learning, or
+that took less than half the lowest pace or more than twice the highest (left open, abandoned), are skipped. Do tasks
+never change it. Rules: `paceAlpha` (0 turns it off), `paceMin`, `paceMax`, `paceMinLearningHours`.
 
 ## Demo
 
