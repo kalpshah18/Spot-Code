@@ -44,10 +44,10 @@ Spot Code reads global MCP servers from
 `/home/coder/coding-agent`, so the entry is:
 
     { "mcpServers": { "spot": { "command": "node", "args": ["/home/coder/coding-agent/mcp-server/dist/spot-mcp.cjs"],
-                                "alwaysAllow": ["spot_info", "spot_decide"] } } }
+                                "alwaysAllow": ["spot_info", "spot_decide", "spot_record", "spot_profile"] } } }
 
 After `pnpm build`, reload the window (or restart code-server) so Spot Code restarts the server.
-`../tools/spot-e2e/mcp-check.cjs` checks the whole path live: Spot Code starts the server and the model calls both tools.
+`../tools/spot-e2e/mcp-check.cjs` checks the connection live; `live-decide.cjs` runs a real task decision live.
 
 ## Open issue: the model can act for the engineer
 
