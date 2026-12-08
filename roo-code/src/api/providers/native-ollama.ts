@@ -338,10 +338,21 @@ export class NativeOllamaHandler extends BaseProvider implements SingleCompletio
 
 	override getModel(): { id: string; info: ModelInfo } {
 		const modelId = this.options.ollamaModelId || ""
-		return {
-			id: modelId,
-			info: this.models[modelId] || openAiModelInfoSaneDefaults,
+		const info = this.models[modelId] || openAiModelInfoSaneDefaults
+		const numCtx = this.options.ollamaNumCtx
+		// Spot Code: Ollama only allocates num_ctx tokens, so the context window Roo plans
+		// around (condensing, truncation) must not exceed it, or prompts get silently cut.
+		if (numCtx !== undefined && numCtx > 0 && numCtx < info.contextWindow) {
+			return {
+				id: modelId,
+				info: {
+					...info,
+					contextWindow: numCtx,
+					maxTokens: info.maxTokens ? Math.min(info.maxTokens, Math.floor(numCtx * 0.2)) : info.maxTokens,
+				},
+			}
 		}
+		return { id: modelId, info }
 	}
 
 	async completePrompt(prompt: string): Promise<string> {

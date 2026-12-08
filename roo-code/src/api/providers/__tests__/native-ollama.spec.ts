@@ -262,6 +262,35 @@ describe("NativeOllamaHandler", () => {
 			expect(model.id).toBe("llama2")
 			expect(model.info).toBeDefined()
 		})
+
+		it("caps contextWindow to ollamaNumCtx when it is smaller than the model's native window", async () => {
+			mockGetOllamaModels.mockResolvedValue({
+				"qwen3-coder:30b": {
+					contextWindow: 262144,
+					maxTokens: 262144,
+					supportsImages: false,
+					supportsPromptCache: true,
+				},
+			})
+			const h = new NativeOllamaHandler({ ollamaModelId: "qwen3-coder:30b", ollamaNumCtx: 65536 })
+			const model = await h.fetchModel()
+			expect(model.info.contextWindow).toBe(65536)
+			expect(model.info.maxTokens).toBe(13107)
+		})
+
+		it("keeps the native window when ollamaNumCtx is unset", async () => {
+			mockGetOllamaModels.mockResolvedValue({
+				"qwen3-coder:30b": {
+					contextWindow: 262144,
+					maxTokens: 262144,
+					supportsImages: false,
+					supportsPromptCache: true,
+				},
+			})
+			const h = new NativeOllamaHandler({ ollamaModelId: "qwen3-coder:30b" })
+			const model = await h.fetchModel()
+			expect(model.info.contextWindow).toBe(262144)
+		})
 	})
 
 	describe("tool calling", () => {
