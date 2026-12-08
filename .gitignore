@@ -1,3 +1,4 @@
 .env
 workspace/
 roo-code/
+node_modules/

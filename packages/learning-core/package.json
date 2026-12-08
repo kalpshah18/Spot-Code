@@ -1,0 +1,20 @@
+{
+	"name": "@spot-code/learning-core",
+	"version": "0.1.0",
+	"description": "Deterministic decision engine for Spot Code: decides per task whether to teach, guide or do the work.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"main": "src/index.ts",
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"show": "tsx scripts/show.ts"
+	},
+	"devDependencies": {
+		"fast-check": "3.23.2",
+		"tsx": "4.19.2",
+		"typescript": "5.8.3",
+		"vitest": "3.2.4"
+	},
+	"packageManager": "pnpm@10.8.1"
+}
