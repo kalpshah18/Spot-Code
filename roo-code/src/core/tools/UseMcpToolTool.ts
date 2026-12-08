@@ -7,6 +7,7 @@ import type { ToolUse } from "../../shared/tools"
 import { toolNamesMatch } from "../../utils/mcp-name"
 
 import { BaseTool, ToolCallbacks } from "./BaseTool"
+import { isSpotPrivateTool } from "../spot/levels"
 
 interface UseMcpToolParams {
 	server_name: string
@@ -47,6 +48,17 @@ export class UseMcpToolTool extends BaseTool<"use_mcp_tool"> {
 			// Use the resolved tool name (original name from the server) for MCP calls
 			// This handles cases where models mangle hyphens to underscores
 			const resolvedToolName = toolValidation.resolvedToolName ?? toolName
+
+			// Spot Code: only Spot Code itself decides the learning level and records the engineer's answers.
+			if (isSpotPrivateTool(serverName, resolvedToolName)) {
+				task.consecutiveMistakeCount++
+				pushToolResult(
+					formatResponse.toolError(
+						`${resolvedToolName} is reserved for Spot Code itself: the learning level is already decided, and only the engineer's own answers are recorded.`,
+					),
+				)
+				return
+			}
 
 			// Reset mistake count on successful validation
 			task.consecutiveMistakeCount = 0

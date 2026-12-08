@@ -53,7 +53,9 @@ describe("spot MCP server", () => {
 	it("lists its four tools", async () => {
 		const c = await client()
 		expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["spot_decide", "spot_info", "spot_profile", "spot_record"])
-		expect(body(await c.callTool({ name: "spot_info", arguments: {} }))).toMatchObject({ status: "ok", version: SERVER_VERSION })
+		const info = body(await c.callTool({ name: "spot_info", arguments: { repoPath: repo } }))
+		expect(info).toMatchObject({ status: "ok", version: SERVER_VERSION, rules: "defaults" })
+		expect(info.skills.map((s: any) => s.id)).toContain("sql-queries")
 	})
 
 	it("no data: quiz first; a wrong answer leads to TEACH; the budget is charged once, when the outcome is recorded", async () => {

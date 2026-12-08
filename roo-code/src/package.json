@@ -358,6 +358,16 @@
 					"default": true,
 					"description": "%settings.useAgentRules.description%"
 				},
+				"spot-code.learning.enabled": {
+					"type": "boolean",
+					"default": true,
+					"description": "%settings.learning.enabled.description%"
+				},
+				"spot-code.learning.engineer": {
+					"type": "string",
+					"default": "me",
+					"description": "%settings.learning.engineer.description%"
+				},
 				"spot-code.apiRequestTimeout": {
 					"type": "number",
 					"default": 600,

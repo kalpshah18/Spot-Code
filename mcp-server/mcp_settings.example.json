@@ -7,11 +7,13 @@
       ],
       "alwaysAllow": [
         "spot_info",
-        "spot_decide",
-        "spot_record",
         "spot_profile"
       ],
-      "disabled": false
+      "disabled": false,
+      "disabledTools": [
+        "spot_decide",
+        "spot_record"
+      ]
     }
   }
 }

@@ -44,17 +44,24 @@ Spot Code reads global MCP servers from
 `/home/coder/coding-agent`, so the entry is:
 
     { "mcpServers": { "spot": { "command": "node", "args": ["/home/coder/coding-agent/mcp-server/dist/spot-mcp.cjs"],
-                                "alwaysAllow": ["spot_info", "spot_decide", "spot_record", "spot_profile"] } } }
+                                "alwaysAllow": ["spot_info", "spot_profile"],
+                                "disabledTools": ["spot_decide", "spot_record"] } } }
 
 After `pnpm build`, reload the window (or restart code-server) so Spot Code restarts the server.
 `../tools/spot-e2e/mcp-check.cjs` checks the connection live; `live-decide.cjs` runs a real task decision live.
 
-## Open issue: the model can act for the engineer
+## Enforcement lives in Spot Code
 
-Live test (local Qwen, Spot Code, 2026-12-08): the model called `spot_decide` correctly, but then answered both
-quizzes itself through `spot_record` ("correct": true, without asking anyone), and wrote the whole fix although the
-level was Partial. Over MCP, anything the server exposes can be called by the model, so skill evidence needs a channel
-the model cannot call (planned: the engineer-question flow), and the level needs enforcement in the client.
+A live test of the server on its own (2026-12-08) showed why: the local model called `spot_decide` correctly, then
+answered both quizzes itself through `spot_record` and wrote the whole fix although the level was Partial. So:
+
+- Spot Code calls `spot_info`, `spot_decide` and `spot_record` itself, for every top-level task
+  (`../roo-code/src/core/spot/`). The model only tags the task (skills from the team's list, files from the repo).
+- `spot_decide` and `spot_record` are hidden from the model (`disabledTools` in the MCP settings) and refused if it
+  calls them anyway. The model can still read `spot_profile`.
+- Spot Code enforces the level: TEACH is read-only for the agent and needs a change by the engineer before it can end;
+  PARTIAL needs real `TODO(you)` stubs in place of code, which only the engineer may fill; DO with explain-back asks
+  the engineer to explain before approving (stored, not graded yet).
 
 ## What MCP can and cannot do here
 

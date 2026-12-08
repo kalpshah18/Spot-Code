@@ -157,6 +157,8 @@ export interface RecordParams {
 	taskCompleted?: boolean
 	/** Learning hours actually spent; defaults to the decision's estimate. */
 	learningHours?: number
+	/** The engineer's explain-back text (stored with the decision, not graded here). */
+	explanation?: string
 }
 
 /** Record what the engineer showed. Charges the learning budget once per task, when its outcome is recorded. */
@@ -166,7 +168,7 @@ export function recordOutcome(params: RecordParams, now = Date.now()) {
 	const completed = params.taskCompleted === true && params.taskId !== undefined
 	const decision = params.taskId
 		? completed
-			? store.markOutcome(params.taskId, now)
+			? store.markOutcome(params.taskId, now, params.explanation)
 			: store.decisions().filter((d) => d.taskId === params.taskId).at(-1)
 		: undefined
 	const firstOutcome = completed && decision !== undefined && decision.outcomeRecordedAt === undefined

@@ -9,6 +9,9 @@ import type { ToolUse } from "../../shared/tools"
 import { t } from "../../i18n"
 
 import { BaseTool, ToolCallbacks } from "./BaseTool"
+import { spotAfterCompletion } from "../spot/hook"
+import { spotCompletionBlock } from "../spot/levels"
+import { createTaskHost, readWorkspaceFile, workspaceFingerprint } from "../spot/host"
 
 interface AttemptCompletionParams {
 	result: string
@@ -67,6 +70,24 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 			return
 		}
 
+		// Spot Code: the level decides when the task may end (TEACH: after the engineer's turn; PARTIAL: stubs filled).
+		const spot = task.getSpotState()
+		const spotBlock = spotCompletionBlock(
+			spot,
+			{
+				engineerAnswers: task.toolUsage["ask_followup_question"]?.attempts ?? 0,
+				workspaceChanged:
+					spot?.decision.level === "TEACH" &&
+					spot.startFingerprint !== undefined &&
+					(await workspaceFingerprint(task.cwd)) !== spot.startFingerprint,
+			},
+			(f) => readWorkspaceFile(task.cwd, f),
+		)
+		if (spotBlock) {
+			pushToolResult(formatResponse.toolError(spotBlock))
+			return
+		}
+
 		try {
 			if (!result) {
 				task.consecutiveMistakeCount++
@@ -78,6 +99,19 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 			task.consecutiveMistakeCount = 0
 
 			await task.say("completion_result", result, undefined, false)
+
+			// Spot Code: explain-back if the level requires it, then record the task as done (charges the budget once).
+			if (!task.parentTaskId && task.spot) {
+				const host = createTaskHost(task)
+				if (host) {
+					try {
+						await spotAfterCompletion(host, task.spot)
+					} catch (error) {
+						if (task.abort || task.abandoned) throw error
+						host.log(`[spot] post-task step skipped: ${(error as Error)?.message ?? String(error)}`)
+					}
+				}
+			}
 
 			// Check for subtask using parentTaskId (metadata-driven delegation)
 			if (task.parentTaskId) {

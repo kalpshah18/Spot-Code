@@ -17,6 +17,8 @@ export interface DecisionRecord {
 	extraLearningHours: number
 	/** Set when the outcome was recorded (and the budget charged), so it happens once. */
 	outcomeRecordedAt?: number
+	/** The engineer's explain-back, in their words. */
+	explanation?: string
 }
 
 export function dataRoot(): string {
@@ -87,13 +89,13 @@ export class EngineerStore {
 	}
 
 	/** Mark a task's latest decision as having its outcome recorded. Returns that decision, or undefined. */
-	markOutcome(taskId: string, at: number): DecisionRecord | undefined {
+	markOutcome(taskId: string, at: number, explanation?: string): DecisionRecord | undefined {
 		const all = this.decisions()
 		const idx = all.map((d) => d.taskId).lastIndexOf(taskId)
 		if (idx < 0) return undefined
 		const d = all[idx]!
 		if (d.outcomeRecordedAt !== undefined) return { ...d }
-		all[idx] = { ...d, outcomeRecordedAt: at }
+		all[idx] = { ...d, outcomeRecordedAt: at, ...(explanation ? { explanation } : {}) }
 		this.writeJsonl("decisions.jsonl", all)
 		return d
 	}

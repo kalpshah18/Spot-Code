@@ -571,7 +571,7 @@ export async function presentAssistantMessage(cline: Task) {
 
 				try {
 					const toolRequirements =
-						disabledTools?.reduce(
+						cline.getEffectiveDisabledTools(disabledTools)?.reduce(
 							(acc: Record<string, boolean>, tool: string) => {
 								acc[tool] = false
 								const resolvedToolName = resolveToolAlias(tool)
@@ -606,6 +606,22 @@ export async function presentAssistantMessage(cline: Task) {
 						is_error: true,
 					})
 
+					break
+				}
+
+				// Spot Code: the learning level can refuse a call (PARTIAL: only the engineer fills TODO(you) stubs).
+				const spotError = cline.spotCheckTool(
+					block.name,
+					(block.nativeArgs ?? block.params) as unknown as Record<string, unknown>,
+				)
+				if (spotError) {
+					const errorContent = formatResponse.toolError(spotError)
+					cline.pushToolResultToUserContent({
+						type: "tool_result",
+						tool_use_id: sanitizeToolUseId(toolCallId),
+						content: typeof errorContent === "string" ? errorContent : "(spot)",
+						is_error: true,
+					})
 					break
 				}
 			}

@@ -3,10 +3,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { DEFAULT_SKILLS } from "@spot-code/learning-core"
 import { z } from "zod"
 
+import { loadRules } from "./repo.js"
 import { decideTask, profile, recordOutcome } from "./spot.js"
 
 export const SERVER_NAME = "spot"
-export const SERVER_VERSION = "0.2.0"
+export const SERVER_VERSION = "0.3.0"
 
 // Local models often send numbers and booleans as strings; accept those, still reject anything else.
 const num = () => z.coerce.number().refine(Number.isFinite, "must be a number")
@@ -27,8 +28,25 @@ export function createSpotServer(): McpServer {
 		},
 	)
 
-	server.tool("spot_info", "Status and version of the Spot Code learning server.", {}, async () =>
-		json({ name: SERVER_NAME, version: SERVER_VERSION, status: "ok", tools: ["spot_info", "spot_decide", "spot_record", "spot_profile"] }),
+	server.tool(
+		"spot_info",
+		"Status and version of the Spot Code learning server, and the team's skill list for a repository.",
+		{ repoPath: z.string().optional() },
+		async (args) => {
+			try {
+				const { rules, source } = loadRules(args.repoPath)
+				return json({
+					name: SERVER_NAME,
+					version: SERVER_VERSION,
+					status: "ok",
+					tools: ["spot_info", "spot_decide", "spot_record", "spot_profile"],
+					rules: source,
+					skills: rules.skills,
+				})
+			} catch (e) {
+				return failure(e)
+			}
+		},
 	)
 
 	server.tool(
@@ -99,6 +117,7 @@ export function createSpotServer(): McpServer {
 				]),
 			),
 			taskCompleted: bool().optional(),
+			explanation: z.string().max(5000).optional().describe("The engineer's own explain-back text, stored with the task"),
 			learningHours: num().pipe(z.number().min(0)).optional(),
 		},
 		async (args) => {

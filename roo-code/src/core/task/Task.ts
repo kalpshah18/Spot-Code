@@ -128,6 +128,15 @@ import { AutoApprovalHandler, checkAutoApproval } from "../auto-approval"
 import { MessageManager } from "../message-manager"
 import { validateAndFixToolResultIds } from "./validateToolResultIds"
 import { mergeConsecutiveApiMessages } from "./mergeConsecutiveApiMessages"
+import { spotPreflight } from "../spot/hook"
+import {
+	spotDisabledTools,
+	spotPromptSection,
+	spotToolGuard,
+	spotUserDirective,
+	type SpotTaskState,
+} from "../spot/levels"
+import { createTaskHost, readWorkspaceFile, spotSettings, workspaceFingerprint } from "../spot/host"
 
 const MAX_EXPONENTIAL_BACKOFF_SECONDS = 600 // 10 minutes
 const DEFAULT_USAGE_COLLECTION_TIMEOUT_MS = 5000 // 5 seconds
@@ -275,6 +284,24 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	abortReason?: ClineApiReqCancelReason
 	isInitialized = false
 	isPaused: boolean = false
+
+	/** Spot Code learning level for this task, decided by the Spot server (subtasks follow their root task). */
+	spot?: SpotTaskState
+
+	getSpotState(): SpotTaskState | undefined {
+		return this.spot ?? this.rootTask?.spot
+	}
+
+	/** The user's disabled tools plus those the Spot level takes away (e.g. everything that changes files in TEACH). */
+	getEffectiveDisabledTools(base: string[] | undefined): string[] | undefined {
+		const spot = spotDisabledTools(this.getSpotState()?.decision.level)
+		return spot.length ? [...new Set([...(base ?? []), ...spot])] : base
+	}
+
+	/** Spot's check of a tool call before it runs (PARTIAL: the agent may not fill the engineer's stubs). */
+	spotCheckTool(toolName: string, params: Record<string, unknown>): string | undefined {
+		return spotToolGuard(this.getSpotState(), toolName, params, (f) => readWorkspaceFile(this.cwd, f))
+	}
 
 	// API
 	apiConfiguration: ProviderSettings
@@ -1626,7 +1653,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 				customModes: state?.customModes,
 				experiments: state?.experiments,
 				apiConfiguration,
-				disabledTools: state?.disabledTools,
+				disabledTools: this.getEffectiveDisabledTools(state?.disabledTools),
 				modelInfo,
 				includeAllToolsWithRestrictions: false,
 			})
@@ -1926,7 +1953,27 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			}
 			this.isInitialized = true
 
+			// Spot Code: the Spot server decides how much of this task the engineer does, before the agent starts.
+			// Only top-level tasks; if Spot is unavailable the task runs normally (the hook says so).
+			if (task && !this.parentTaskId && spotSettings().enabled) {
+				const host = createTaskHost(this)
+				if (host) {
+					try {
+						this.spot = await spotPreflight(host, task)
+						if (this.spot) this.spot.startFingerprint = await workspaceFingerprint(this.cwd)
+					} catch (error) {
+						if (this.abort || this.abandoned) throw error
+						host.log(`[spot] learning step skipped: ${(error as Error)?.message ?? String(error)}`)
+						await this.say(
+							"text",
+							"Spot couldn't decide a learning level for this task, so it runs without one.",
+						)
+					}
+				}
+			}
+
 			const imageBlocks: Anthropic.ImageBlockParam[] = formatResponse.imageBlocks(images)
+			const spotDirective = spotUserDirective(this.spot)
 
 			// Task starting
 			await this.initiateTaskLoop([
@@ -1934,6 +1981,14 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 					type: "text",
 					text: `<user_message>\n${task}\n</user_message>`,
 				},
+				...(spotDirective
+					? [
+							{
+								type: "text" as const,
+								text: `<spot_learning_level>\n${spotDirective}\n</spot_learning_level>`,
+							},
+						]
+					: []),
 				...imageBlocks,
 			]).catch((error) => {
 				// Swallow loop rejection when the task was intentionally abandoned/aborted
@@ -3677,7 +3732,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 
 			const modelInfo = this.api.getModel().info
 
-			return SYSTEM_PROMPT(
+			const prompt = await SYSTEM_PROMPT(
 				provider.context,
 				this.cwd,
 				false,
@@ -3704,6 +3759,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 				this.api.getModel().id,
 				provider.getSkillsManager(),
 			)
+			return prompt + spotPromptSection(this.getSpotState())
 		})()
 	}
 
@@ -3752,7 +3808,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 				customModes: state?.customModes,
 				experiments: state?.experiments,
 				apiConfiguration,
-				disabledTools: state?.disabledTools,
+				disabledTools: this.getEffectiveDisabledTools(state?.disabledTools),
 				modelInfo,
 				includeAllToolsWithRestrictions: false,
 			})
@@ -3966,7 +4022,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 						customModes: state?.customModes,
 						experiments: state?.experiments,
 						apiConfiguration,
-						disabledTools: state?.disabledTools,
+						disabledTools: this.getEffectiveDisabledTools(state?.disabledTools),
 						modelInfo,
 						includeAllToolsWithRestrictions: false,
 					})
@@ -4130,7 +4186,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 				customModes: state?.customModes,
 				experiments: state?.experiments,
 				apiConfiguration,
-				disabledTools: state?.disabledTools,
+				disabledTools: this.getEffectiveDisabledTools(state?.disabledTools),
 				modelInfo,
 				includeAllToolsWithRestrictions: supportsAllowedFunctionNames,
 			})
